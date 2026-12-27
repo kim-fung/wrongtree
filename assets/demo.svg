@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 265" role="img" aria-labelledby="title desc">
+  <title id="title">A passing checkout served by the wrong API</title>
+  <desc id="desc">Run the misrouted demo. The web service uses feature. The API uses main. Both return the expected price, but WrongTree exits 20.</desc>
+  <style>
+    text{font:20px Consolas,monospace;fill:#fff9e9}.pass{fill:#a1f6ba}.wrong{fill:#ffb292}.muted{fill:#bedccc;font-size:16px}
+    @media(prefers-reduced-motion:no-preference){.step{animation:reveal .35s ease-out backwards}.second{animation-delay:.65s}.third{animation-delay:1.3s}.fourth{animation-delay:2s}.path{animation:trace 1s ease-out .65s backwards}}
+    @keyframes reveal{from{opacity:0;transform:translateY(5px)}}@keyframes trace{from{stroke-dashoffset:1}}
+  </style>
+  <rect width="860" height="265" rx="18" fill="#103e34"/>
+  <text x="32" y="43"><tspan fill="#ffc66d">$ </tspan>node dist/cli.js demo misrouted</text>
+  <path d="M30 66H830" stroke="#457366"/>
+  <text class="step" x="32" y="110">Price 80    <tspan class="pass">PASS</tspan></text>
+  <text class="step second" x="32" y="148">Web         <tspan class="pass">MATCH</tspan></text>
+  <text class="step third" x="32" y="186">API         <tspan class="wrong">DIFFERENT</tspan></text>
+  <g fill="none" stroke-width="4"><path d="M491 146H533Q550 146 565 120T603 99H655" stroke="#729987" stroke-dasharray="5 8"/><path class="path" d="M491 146H533Q550 146 565 172T603 193H655" pathLength="1" stroke-dasharray="1" stroke="#ffb292"/></g>
+  <circle cx="491" cy="146" r="8" fill="#a1f6ba"/><circle cx="655" cy="99" r="8" fill="#729987"/><circle cx="655" cy="193" r="8" fill="#ffb292"/>
+  <text x="385" y="152">feature</text><text x="677" y="106" class="muted">feature</text><text x="677" y="200" class="wrong step third">main</text>
+  <text class="step fourth" x="32" y="236"><tspan fill="#ffc66d">Exit 20</tspan>  The API ran in another worktree.</text>
+</svg>

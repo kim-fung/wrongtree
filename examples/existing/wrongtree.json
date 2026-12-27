@@ -1,0 +1,15 @@
+{
+  "services": {
+    "api": {
+      "port": 18473,
+      "identity": {
+        "path": "/__build.json",
+        "build": "checkout-1",
+        "inputs": ["server.mjs"]
+      }
+    }
+  },
+  "checks": {
+    "default": { "services": ["api"] }
+  }
+}

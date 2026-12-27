@@ -1,0 +1,61 @@
+{
+  "name": "wrongtree",
+  "version": "0.1.0-dev.0",
+  "private": true,
+  "description": "Find passing tests that exercised the wrong Git worktree.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    "./artifact": {
+      "types": "./dist/artifact.d.ts",
+      "import": "./dist/artifact.js"
+    },
+    "./adapters": {
+      "types": "./dist/adapters.d.ts",
+      "import": "./dist/adapters.js"
+    }
+  },
+  "bin": { "wrongtree": "dist/cli.js" },
+  "files": [
+    "dist",
+    "docs/adapters.md",
+    "docs/agents.md",
+    "docs/benchmarks.md",
+    "docs/browser.md",
+    "docs/compatibility.md",
+    "docs/completion.md",
+    "docs/containers.md",
+    "docs/ecosystems.md",
+    "docs/evidence.md",
+    "docs/extended-evidence.md",
+    "docs/integration-checks.md",
+    "docs/onboarding.md",
+    "docs/python.md",
+    "docs/receipts.md",
+    "docs/typescript.md",
+    "docs/watch.md",
+    "integrations",
+    "examples/checkout",
+    "assets/logo.svg",
+    "assets/mascot.svg",
+    "assets/demo.svg",
+    "CONTRIBUTING.md"
+  ],
+  "engines": { "node": ">=22.14" },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "check": "tsc -p tsconfig.json --noEmit",
+    "demo": "npm run build --silent && node dist/cli.js demo",
+    "benchmark": "npm run build --silent && node scripts/bench/run.mjs",
+    "candidate:check": "node scripts/private-candidate.mjs",
+    "stress": "node scripts/bench/stress.mjs --local",
+    "test": "npm run build --silent && node --test test/*.test.mjs",
+    "package:check": "node scripts/check-package.mjs",
+    "integrations:check": "node scripts/check-integrations.mjs",
+    "release:check": "npm run check && npm run build && node --test --test-concurrency=3 test/*.test.mjs && npm run integrations:check && node scripts/check-local-workflow.mjs && npm run package:check && npm run candidate:check -- --strict"
+  },
+  "devDependencies": {
+    "@types/node": "^22.14.0",
+    "typescript": "~5.9.3"
+  }
+}

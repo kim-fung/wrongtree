@@ -1,0 +1,13 @@
+{
+  "services": {
+    "api": { "entry": "api.mjs", "port": 18471 },
+    "web": { "entry": "web.mjs", "port": 18472 }
+  },
+  "checks": {
+    "checkout": {
+      "services": ["api", "web"],
+      "inputs": ["price.mjs", "checkout.mjs"],
+      "command": ["node", "checkout.mjs"]
+    }
+  }
+}
