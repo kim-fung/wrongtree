@@ -1,0 +1,23 @@
+name: Diagnose loopback WSGI startup
+on:
+  push:
+    branches: [diagnose-wsgi]
+permissions: {}
+jobs:
+  observe:
+    timeout-minutes: 3
+    runs-on: macos-latest
+    steps:
+      - name: Record blocking Python frames during local WSGI setup
+        run: |
+          python3 -I -B - <<'PY'
+          import faulthandler, time, sys
+          print(sys.version, flush=True)
+          start = time.monotonic()
+          faulthandler.dump_traceback_later(4)
+          from wsgiref.simple_server import make_server
+          print('import seconds', time.monotonic() - start, flush=True)
+          with make_server('127.0.0.1', 0, None):
+              print('server ready seconds', time.monotonic() - start, flush=True)
+          faulthandler.cancel_dump_traceback_later()
+          PY
