@@ -51,7 +51,9 @@ if(process.argv.includes('fail'))process.exitCode=1;`);
   };
   const save = () => {
     writeFileSync(join(cwd,'wrongtree.json'),JSON.stringify(config));
-    settleFixture();
+    // Include the freshly created text input in Windows fixture preparation.
+    // Its first read can deliver a delayed change notification during the run.
+    settleFixture(cwd);
   };
   function run(exit,...args) {
     const start=performance.now();
