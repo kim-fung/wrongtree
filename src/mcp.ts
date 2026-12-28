@@ -37,7 +37,7 @@ function error(id: Id, code: number, message: string) {
   return { jsonrpc: "2.0", id, error: { code, message } };
 }
 
-function session(dispatch: Dispatch) {
+function session(dispatch: Dispatch, version: string) {
   let state: "new" | "initializing" | "ready" = "new";
   return (message: unknown) => {
     if (!object(message) || message.jsonrpc !== "2.0" || typeof message.method !== "string") {
@@ -65,7 +65,7 @@ function session(dispatch: Dispatch) {
       return success({
         protocolVersion: versions.includes(protocolVersion) ? protocolVersion : versions[0],
         capabilities: { tools: {} },
-        serverInfo: { name: "wrongtree", version: "0.1.0-dev.0" },
+        serverInfo: { name: "wrongtree", version },
       });
     }
     if (method !== "tools/list" && method !== "tools/call") return error(id, -32601, "Method not found");
@@ -97,8 +97,8 @@ function session(dispatch: Dispatch) {
   };
 }
 
-export async function serveMcp(dispatch: Dispatch): Promise<void> {
-  const handle = session(dispatch);
+export async function serveMcp(dispatch: Dispatch, version: string): Promise<void> {
+  const handle = session(dispatch, version);
   const decoder = new TextDecoder("utf-8", { fatal: true });
   const line = Buffer.alloc(maxBytes);
   let size = 0;

@@ -211,7 +211,10 @@ export function receiptReport(command:string,args:string[]) {
   } else if (command==='recheck') {
     const freshness=recheck(directory,stored);
     const exitCode=freshness==='UNCHANGED'?0:freshness==='STALE'?21:22;
-    return format({id:first.id,freshness,exitCode},[`Saved source comparison: ${freshness}`,'No test, service or browser was run. The historical verdict has not been renewed.'],exitCode);
+    const hint=freshness!=='UNKNOWN'?undefined:first.sourceWindow==='UNKNOWN'
+      ? 'The saved result lacks a complete, clean source comparison. Check Git HEAD, uncommitted files and undeclared inputs. A fresh saved run is required.'
+      : 'Current source could not be compared. Check Git status, configuration and access to the recorded inputs.';
+    return format({id:first.id,freshness,exitCode,...(hint?{hint}:{})},[`Saved source comparison: ${freshness}`,...(hint?[hint]:[]),'No test, service or browser was run. The historical verdict has not been renewed.'],exitCode);
   } else {
     return format({receipt:first},['Historical result',line(first),`Source window: ${first.sourceWindow}`,
       ...Object.entries(first.facts).map(([key,value])=>`  ${key}: ${value}`)]);

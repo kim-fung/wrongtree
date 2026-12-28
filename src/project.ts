@@ -89,7 +89,7 @@ export async function runProject(project: Project, signal: AbortSignal, quiet: b
     for (const s of project.selected) {
       if (performance.now() >= deadline) throw new CheckTimeout('startup',startupMs,'Increase timeouts.startupMs.');
       const port = String(s.port);
-      const proc = launch(serviceCommand(s,preload), project.directory,
+      const proc = launch(serviceCommand(s,preload,project.directory), project.directory,
         {...env, PORT:port, WRONGTREE_PORT:port, WRONGTREE_SERVICE:s.service,
           WRONGTREE_ROOT:s.root, WRONGTREE_ENTRY:s.file},quiet);
       children.push(proc);
@@ -144,7 +144,7 @@ export async function runProject(project: Project, signal: AbortSignal, quiet: b
       report.python=python;
       if (!report.requests) report.advice.push('For Python tests call wrongtree.get on the declared local URL.');
     }
-    report.advice.push(...tracker.diagnostics());
+    report.advice.unshift(...tracker.diagnostics());
     for (const service of stoppedServices) report.advice.push(`${service} stopped during the check. Inspect its logs.`);
     return report;
   } catch (error) {

@@ -184,6 +184,10 @@ test('JSON and terminal explain missing evidence alongside a real test failure',
   const {config,save,run}=await fixture(t);
   config.checks.checkout.command=['node','-e','process.exit(1)'];
   config.checks.checkout.inputs.push('absent.txt');save();
+  const setup=run(22,'doctor','checkout','--json');
+  assert.equal(setup.source.status,'UNKNOWN');
+  assert.match(setup.advice.join(' '),/readable, watchable files/);
+  assert.doesNotMatch(setup.advice.join(' '),/absent\.txt|recent edits/);
   const machine=run(1,'run','checkout','--json');
   const human=run(1,'run','checkout');
   assert.equal(machine.test,'FAIL');

@@ -36,3 +36,5 @@ The separate `node scripts/benchmark.mjs` microbenchmark still measures services
 ## Private release boundary
 
 Run `npm run release:check` from a clean Git revision with loopback ports 18471 and 18472 free. It type-checks, builds, runs tests with three workers, exercises integrations and a synthetic workflow, checks the offline installed CLI and audits the private candidate against the committed inputs. Review CI results for Windows, Linux and macOS. Keep `private: true`. Package publication and releases require separate approval.
+
+Run `npm run preview:check` separately from the same clean checkout to rehearse the 0.1.0 distribution. This builds in a temporary directory, checks the approved file list, compares two packs, installs the local archive offline and verifies the CLI, MCP version and removal. It prints an inventory and discards the archive. On Windows, the CI jobs set `WT_TEST_SETTLE=1` for generated fixtures. The shipped CLI never uses this test setting. Neither check uploads a package or creates a release.

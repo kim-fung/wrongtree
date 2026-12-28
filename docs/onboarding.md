@@ -2,7 +2,7 @@
 
 Run the examples from a trusted local Git worktree containing the application you want to check.
 
-- **Private package already installed:** Run `wrongtree doctor` if the executable is on your PATH. For a project-local installation, run `node ./node_modules/wrongtree/dist/cli.js doctor` from the application root and use that same CLI path below. No source build is needed.
+- **Package already installed:** Run `wrongtree doctor` if the executable is on your PATH. For a project-local installation, run `node ./node_modules/wrongtree/dist/cli.js doctor` from the application root and use that same CLI path below. No source build is needed.
 - **Source checkout:** Run `npm run build` once in the WrongTree checkout. Return to your application and substitute `node /absolute/path/to/wrongtree/dist/cli.js` for `wrongtree` below. No global installation is required.
 
 ## 1. Find a starting point
@@ -138,6 +138,10 @@ wrongtree doctor default
 `--all` requires an existing configuration. It reports each check's inferred mode, validation status, guidance and next command for up to 64 checks. Invalid entries do not hide valid ones. A structurally invalid configuration can prevent the whole review. Exit 2 means review is required. Static review does not reserve ports, send requests, load Playwright, run application code or test the installed dependencies. It can read configured files, build records and Git metadata.
 
 For a managed check, ordinary `doctor NAME` also checks the Git root and briefly binds each port. If a port is occupied, review which service owns it; use a separate existing-service check when appropriate. For a browser check or a marker check without a test command, `doctor NAME` performs static validation. If a check defines a command as well as an identity endpoint, the default diagnostic is managed. Use `list` to find the names. For `UNKNOWN`, review the request coverage or missing marker before trusting the result. For `CHANGED`, inspect source and build changes. No repair is applied automatically.
+
+### A new checkout reports CHANGED
+
+On Windows, freshly copied or generated files can trigger delayed notifications or metadata-only changes (`ctime`) even when their contents still match. Read the diagnostic to distinguish a content difference, a metadata difference and activity with matching snapshots. Check the declared files, pause background writers and run `doctor NAME` again. A setup check with unstable inputs exits 22. A passing managed test with matching services and changed inputs exits 21. Keep that result. Exit 21 never counts as a verified pass. After reviewing the cause, rerun once. If it recurs, investigate; waiting alone cannot establish stability. A clean Git diff cannot rule out an edit that was undone.
 
 ## Automating the review
 

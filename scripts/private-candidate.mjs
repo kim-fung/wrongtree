@@ -10,7 +10,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const digest = (bytes, algorithm = 'sha256', encoding = 'hex') => createHash(algorithm).update(bytes).digest(encoding);
+export const digest = (bytes, algorithm = 'sha256', encoding = 'hex') => createHash(algorithm).update(bytes).digest(encoding);
 
 // Local evidence cannot close any of these.
 export const openGates = [
@@ -70,7 +70,24 @@ export function readTar(archive) {
   return files;
 }
 
+// A manifest edit alone cannot extend the release boundary. Each additional
+// guide, example or integration requires independent review here too.
+const guides = ['adapters','agents','benchmarks','browser','compatibility','completion','containers',
+  'ecosystems','evidence','extended-evidence','integration-checks','onboarding','python','receipts',
+  'typescript','watch'].map(name => `docs/${name}.md`);
+const assets = ['assets/logo.svg','assets/mascot.svg','assets/demo.svg','CONTRIBUTING.md'];
+export function checkDistributionFiles(paths) {
+  const reviewed = ['package.json','README.md','LICENSE',...guides,...assets,
+    'integrations/cursor/wrongtree.mdc','integrations/python/serve.py','integrations/python/wrongtree.py',
+    'integrations/python/wt_imports.py','integrations/wrongtree/SKILL.md','integrations/wrongtree/agents/openai.yaml',
+    ...['api.mjs','checkout.mjs','price.mjs','web.mjs','wrongtree.json'].map(file=>`examples/checkout/${file}`)];
+  // The build check independently requires exactly the compiler outputs in dist.
+  assert.deepEqual([...paths].filter(name=>!name.startsWith('dist/')).sort(), reviewed.sort(), 'Unreviewed distribution file list');
+}
+
 export function checkManifest(manifest) {
+  if (manifest.files !== undefined) assert.deepEqual(manifest.files,
+    ['dist',...guides,'integrations','examples/checkout',...assets], 'Unreviewed distribution scope');
   assert.equal(manifest.name, 'wrongtree');
   assert.equal(manifest.private, true, 'Publication needs owner approval: keep private=true');
   assert.match(manifest.version, /-dev\.\d+$/, 'Keep a development version until release is approved');
@@ -135,7 +152,7 @@ export function licenseInventory(directory) {
   });
 }
 
-function extract(files, target) {
+export function extract(files, target) {
   for (const [name, { bytes }] of files) {
     const path = join(target, name);
     mkdirSync(dirname(path), { recursive: true });
@@ -209,7 +226,7 @@ export function simulateLifecycle(files, directory) {
   return { upgrade: 'simulated', removal: 'simulated', preserved: Object.keys(before).filter(name => !name.startsWith('.git/') || name in owned), exports: names, agentTemplates: clients };
 }
 
-async function checkBuild() {
+async function checkBuild(target) {
   const ts = (await import('typescript')).default;
   const path = join(root, 'tsconfig.json');
   const parsed = ts.parseJsonConfigFileContent(ts.readConfigFile(path, ts.sys.readFile).config, ts.sys, root);
@@ -217,28 +234,39 @@ async function checkBuild() {
   const emitted = new Map();
   const result = program.emit(undefined, (name, text) => emitted.set(relative(join(root, 'dist'), resolve(name)).replaceAll('\\', '/'), text));
   assert.equal([...parsed.errors, ...ts.getPreEmitDiagnostics(program), ...result.diagnostics].length, 0, 'Source does not type-check. Run npm run check');
-  assert.deepEqual(walk(join(root, 'dist')).sort(), [...emitted.keys()].sort(), 'dist has missing or stale files. Clean it and run npm run build');
+  if (target !== root) {
+    assert([...emitted.keys()].every(name => !name.split('/').includes('..')), 'Build escaped dist');
+    extract([...emitted].map(([name, bytes]) => [name, { bytes }]), join(target, 'dist'));
+  }
+  assert.deepEqual(walk(join(target, 'dist')).sort(), [...emitted.keys()].sort(), 'dist has missing or stale files. Clean it and run npm run build');
   for (const [name, text] of emitted) {
-    assert(readFileSync(join(root, 'dist', name), 'utf8') === text, `dist/${name} does not match src. Run npm run build`);
+    assert(readFileSync(join(target, 'dist', name), 'utf8') === text, `dist/${name} does not match src. Run npm run build`);
   }
   return emitted.size;
 }
 
-function pack(directory) {
+export function offlineNpm(directory) {
   const npmCli = [process.env.npm_execpath, join(dirname(process.execPath), 'node_modules/npm/bin/npm-cli.js'),
     join(dirname(process.execPath), '../lib/node_modules/npm/bin/npm-cli.js')].find(path => path && basename(path) === 'npm-cli.js' && existsSync(path));
   assert(npmCli, 'npm not found. Set npm_execpath to the absolute path of npm-cli.js');
-  const packed = join(directory, 'packed');
-  mkdirSync(packed);
-  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^(npm_|init_cwd$|node_options$|node_auth_token$)/i.test(key)));
+  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => /^(path|pathext|systemroot|windir|comspec|systemdrive|os|processor_architecture)$/i.test(key)));
   for (const name of ['userconfig', 'globalconfig']) {
     writeFileSync(join(directory, name), '');
     env[`npm_config_${name}`] = join(directory, name);
   }
-  Object.assign(env, { npm_config_cache: join(directory, 'cache'), npm_config_update_notifier: 'false' });
-  execFileSync(process.execPath, [npmCli, 'pack', '--silent', '--offline', '--ignore-scripts', '--pack-destination', packed], {
-    cwd: root, env, stdio: ['ignore', 'pipe', 'inherit'], timeout: 120000, windowsHide: true,
+  Object.assign(env, { HOME: directory, USERPROFILE: directory, TMPDIR: directory, TEMP: directory, TMP: directory,
+    GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: join(directory, 'globalconfig'), npm_config_cache: join(directory, 'cache'),
+    npm_config_offline: 'true', npm_config_audit: 'false', npm_config_fund: 'false', npm_config_update_notifier: 'false' });
+  const npm = (cwd, ...args) => execFileSync(process.execPath, [npmCli, ...args], {
+    cwd, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], timeout: 120000, windowsHide: true,
   });
+  return { env, npm };
+}
+
+export function pack(directory, target) {
+  const packed = join(directory, 'packed');
+  mkdirSync(packed);
+  offlineNpm(directory).npm(target, 'pack', '--silent', '--offline', '--ignore-scripts', '--pack-destination', packed);
   const tarballs = readdirSync(packed);
   assert.equal(tarballs.length, 1, 'Expected one tarball');
   return readFileSync(join(packed, tarballs[0]));
@@ -285,20 +313,27 @@ export function candidateRevision(directory, source, strict) {
   return { commit, uncommitted: changed.length };
 }
 
-async function validate(strict) {
+export async function validate(strict, { isolated = false } = {}) {
   const source = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
   checkManifest(source);
   const revision = candidateRevision(root, source, strict);
-  const built = await checkBuild();
   const directory = mkdtempSync(join(realpathSync.native(tmpdir()), 'wrongtree-candidate-'));
   try {
-    const archive = pack(directory);
-    const files = readTar(archive);
+    const target = isolated ? join(directory, 'private') : root;
+    const built = await checkBuild(target);
+    const origin = name => name === 'dist' || name.startsWith('dist/') ? target : root;
     const excluded = source.files.filter(name => name.startsWith('!')).map(name =>
       new RegExp(`^${name.slice(1).replace(/[.+?^${}()|[\]\\]/g, '\\$&').replaceAll('*', '[^/]*')}$`));
     const expected = ['package.json', 'README.md', 'LICENSE', ...source.files.filter(name => !name.startsWith('!')).flatMap(name =>
-      /\.\w+$/.test(name) ? [name] : walk(join(root, name)).map(file => `${name}/${file}`))]
+      /\.\w+$/.test(name) ? [name] : walk(join(origin(name), name)).map(file => `${name}/${file}`))]
       .filter(name => !excluded.some(pattern => pattern.test(name))).sort();
+    checkDistributionFiles(expected);
+    if (isolated) {
+      assert(expected.every(name => !/[\\:]/.test(name) && !name.split('/').includes('..')), 'Unsafe package input');
+      extract(expected.filter(name => origin(name) === root).map(name => [name, { bytes: readFileSync(join(root, name)) }]), target);
+    }
+    const archive = pack(directory, target);
+    const files = readTar(archive);
     assert.deepEqual([...files.keys()].sort(), expected, 'Unexpected package contents');
     checkContents(files);
     const licenses = licenseInventory(root);
@@ -306,11 +341,11 @@ async function validate(strict) {
     assert(licenses.every(item => item.license !== 'UNKNOWN' && item.installed !== 'DIFFERS'), 'Development license metadata is missing or inconsistent');
     const lifecycle = simulateLifecycle(files, directory);
     for (const [name, { bytes }] of files) {
-      assert(bytes.equals(readFileSync(join(root, name))), `${name} differs from the checkout or changed during validation`);
+      assert(bytes.equals(readFileSync(join(origin(name), name))), `${name} differs from the checkout or changed during validation`);
     }
     const finalRevision = candidateRevision(root, source, strict);
     assert.equal(finalRevision.commit, revision.commit, 'Candidate revision changed during validation; rerun the check');
-    return {
+    const report = {
       schemaVersion: 1, candidate: `${source.name}@${source.version}`, private: true, readyToPublish: false,
       platform: `${process.platform} ${process.arch}`, node: process.version, strict, ...finalRevision,
       tarball: { bytes: archive.length, sha256: digest(archive), integrity: `sha512-${digest(archive, 'sha512', 'base64')}`, files: files.size },
@@ -320,6 +355,7 @@ async function validate(strict) {
       inventory: [...files].map(([path, { bytes }]) => ({ path, bytes: bytes.length, sha256: digest(bytes) })).sort((a, b) => a.path < b.path ? -1 : 1),
       openGates,
     };
+    return { files, report };
   } finally {
     rmSync(directory, { recursive: true, force: true, maxRetries: 4 });
   }
@@ -332,7 +368,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.ar
     process.exitCode = 2;
   } else {
     try {
-      const report = await validate(args.includes('--strict'));
+      const { report } = await validate(args.includes('--strict'));
       if (args.includes('--json')) console.log(JSON.stringify(report, null, 2));
       else {
         console.log(`Local candidate checks passed: ${report.candidate} on ${report.platform}, Node ${report.node}`);

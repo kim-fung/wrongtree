@@ -28,7 +28,7 @@ npm run demo
 **From a trusted local tarball:** in an empty folder, replace the path below with the archive you received. Skip the install if WrongTree is already installed locally. The compiled CLI is included.
 
 ```sh
-npm install --offline --ignore-scripts --no-audit --no-fund --no-save /path/to/wrongtree-0.1.0-dev.0.tgz
+npm install --offline --ignore-scripts --no-audit --no-fund --no-save /path/to/wrongtree-0.1.0.tgz
 node ./node_modules/wrongtree/dist/cli.js demo --json
 ```
 
@@ -40,7 +40,9 @@ misrouted     price PASS   runtime DIFFERENT
 missing       price PASS   runtime UNKNOWN
 ```
 
-The demo creates a temporary Git repository with two `shop` worktrees at the same commit. It starts Node HTTP processes on loopback ports, sends a unique request ID through the web service to the API, then compares the responding processes’ canonical Git roots with the expected checkout. It stops the services and removes the fixture on completion. No accounts, telemetry or model calls. The npm package is private during development.
+The demo creates a temporary Git repository with two `shop` worktrees at the same commit. It starts Node HTTP processes on loopback ports, sends a unique request ID through the web service to the API, then compares the responding processes’ canonical Git roots with the expected checkout. It stops the services and removes the fixture on completion. No accounts, telemetry or model calls.
+
+**Windows: `PASS` with exit 21?** New files can show a metadata-only change (`ctime`) even when their bytes match. Check for background writers and review the files. Once activity stops, rerun the check once. Keep the original result: exit 21 never counts as a verified pass. If it recurs, investigate before trusting the result.
 
 ## Check an existing project
 
@@ -181,7 +183,7 @@ A checkout showing the right price can still return `test: PASS`, `verdict: DIFF
 
 ### Configure your own check
 
-Use `node /path/to/wrongtree/dist/cli.js` in place of `wrongtree` below while the package is private. In a **trusted Git project**, start with a read-only preview:
+For a source checkout, use `node /path/to/wrongtree/dist/cli.js` in place of `wrongtree` below. In a **trusted Git project**, start with a read-only preview:
 
 ```sh
 wrongtree init --dry-run

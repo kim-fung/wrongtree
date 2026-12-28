@@ -67,7 +67,12 @@ export function initialize(directory: string, preview: ReturnType<typeof preview
 
 export function createConfig(directory:string,config:object) {
   try { writeFileSync(join(directory,filename), JSON.stringify(config, null, 2) + '\n', {flag: 'wx'}); }
-  catch { throw new SetupError('Could not create wrongtree.json. Check permissions or edit the existing file.'); }
+  catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'EEXIST') {
+      throw new SetupError('wrongtree.json already exists. Nothing was overwritten. Review the existing file with wrongtree doctor --all.');
+    }
+    throw new SetupError('Could not create wrongtree.json. Check directory permissions and free space.');
+  }
 }
 
 export function findConfig() {

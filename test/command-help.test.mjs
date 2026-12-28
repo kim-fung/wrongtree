@@ -59,3 +59,14 @@ test('only help before the separator belongs to WrongTree',t=>{
     assert.match(JSON.parse(error).error,/No wrongtree.json/);
   }
 });
+
+test('help prioritizes first use and usage errors give a safe next action',t=>{
+  const invoke=emptyProject(t);
+  const commands=[...invoke(0,'--help').matchAll(/^  wrongtree (\S+)/gm)].map(m=>m[1]);
+  assert.deepEqual(commands.slice(0,4),['demo','init','doctor','run']);
+  assert.match(invoke(2,'rnu'),/Unknown or missing command.*wrongtree --help/);
+  assert.doesNotMatch(invoke(2,'private-user-input'),/private-user-input/);
+  const failure=JSON.parse(invoke(2,'run','--agent'));
+  assert.equal(failure.error,'Invalid arguments');
+  assert.match(failure.hint,/requires a check name.*wrongtree list.*run NAME --agent/);
+});

@@ -30,3 +30,7 @@ jobs:
       - run: npm run release:check
         env:
           WT_TEST_SETTLE: ${{ runner.os == 'Windows' && '1' || '' }}
+      - name: Verify the isolated 0.1.0 archive without publishing
+        run: npm run preview:check
+        env:
+          WT_TEST_SETTLE: ${{ runner.os == 'Windows' && '1' || '' }}

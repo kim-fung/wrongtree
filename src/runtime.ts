@@ -1,5 +1,5 @@
 import { readFileSync, lstatSync } from 'node:fs';
-import { delimiter, join } from 'node:path';
+import { delimiter, join, win32 } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SetupError, type Project } from './config.js';
 import { serviceFlags } from './typescript.js';
@@ -7,9 +7,21 @@ import { serviceFlags } from './typescript.js';
 type Service = Project['selected'][number];
 const pythonDir=fileURLToPath(new URL('../integrations/python/',import.meta.url));
 
-export function serviceCommand(service:Service,preload:string) {
+// On Windows, handing a new file's absolute path to a child can itself
+// coincide with metadata changes. Only shorten the launch argument when it
+// resolves to the exact same file. Keep the observer's canonical path intact.
+export function windowsEntryArgument(directory:string, file:string) {
+  const path = win32.relative(directory, file);
+  const argument = `.\\${path}`;
+  return path && !win32.isAbsolute(path) && win32.resolve(directory, argument) === file ? argument : file;
+}
+
+export function serviceCommand(service:Service,preload:string,directory:string) {
   const python=service.python;
-  if (!python) return [process.execPath,...serviceFlags(service.file),'--import',preload,service.file];
+  if (!python) {
+    const entry = process.platform === 'win32' ? windowsEntryArgument(directory,service.file) : service.file;
+    return [process.execPath,...serviceFlags(service.file),'--import',preload,entry];
+  }
   return [python.command,'-I','-B',join(pythonDir,'serve.py'),python.kind,python.app,python.command,python.prefix??''];
 }
 

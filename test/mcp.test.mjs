@@ -27,7 +27,7 @@ function exchange(...messages) {
           count++;
           if (command === 'inspect' && args[0] === '${to}') throw new Error('private-data');
           return { command, args, count };
-        });
+        }, '0.1.0');
       `,
     ], { cwd, input, encoding: 'utf8', timeout: 10000 });
     assert.ifError(child.error);
@@ -51,6 +51,7 @@ test('MCP negotiates versions, waits for readiness and ignores notifications', (
     assert.equal(replies[0].error.code, -32002);
     assert.equal(replies[1].result.protocolVersion, ['unknown','2025-03-26'].includes(version) ? '2025-11-25' : version);
     assert.deepEqual(replies[1].result.capabilities, { tools: {} });
+    assert.deepEqual(replies[1].result.serverInfo, {name: 'wrongtree', version: '0.1.0'});
     assert.equal(replies[2].error.code, -32002);
     assert.deepEqual(replies[3].result, {});
     assert.equal(JSON.parse(replies[4].result.content[0].text).count, 1);

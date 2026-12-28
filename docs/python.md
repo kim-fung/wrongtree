@@ -69,6 +69,8 @@ For ordinary first-party imports the observer compiles the recorded source bytes
 
 Standard libraries and ordinary installed dependencies are outside first-party coverage. An imported non-editable local copy identified by `direct_url.json` is treated as incomplete. Distributions without origin metadata may be indistinguishable from third-party dependencies. Custom import hooks, project extensions, bytecode-only modules, zip imports, subprocesses and dynamically generated code are outside full coverage. The observer is for trusted development code, not enforcement against hostile programs.
 
+If the dependency-free example reports matching requests but `UNKNOWN` modules, check for preloaded local packages. Some standalone Python 3.10 and 3.11 installations preload a file-origin copy of `setuptools`. Test the example in a new `python -m venv --without-pip .venv` environment with that interpreter selected. Keep origin metadata intact. An application with dependencies needs its own correctly provisioned environment.
+
 ## Existing Python services
 
 For a development server you manage yourself, make `integrations/python/wrongtree.py` importable in that environment. Opt in explicitly and bind the service to loopback. For Flask, wrap `app.wsgi_app`; for Django wrap `application`; for FastAPI wrap the ASGI app with `identity_asgi`.

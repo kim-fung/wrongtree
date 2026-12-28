@@ -176,7 +176,10 @@ test('untracked loaded build output cannot be rechecked as unchanged',async t=>{
   assert.equal(saved.modules[0].count,2);
   put('generated.mjs',`export const value='changed'`);
   assert.equal(git('status','--porcelain'),'');
-  assert.equal((await call(22,['recheck',saved.receipt.id])).freshness,'UNKNOWN');
+  const comparison=await call(22,['recheck',saved.receipt.id]);
+  assert.equal(comparison.freshness,'UNKNOWN');
+  assert.match(comparison.hint,/saved result.*undeclared inputs/);
+  assert.doesNotMatch(comparison.hint,/generated\.mjs/);
 });
 
 test('an uncovered module independently prevents a clean snapshot from renewing evidence',async t=>{

@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, posix, relative } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { settleFixture } from '../test/settle.mjs';
+import { checkDistributionFiles, offlineNpm } from './private-candidate.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const npmCli = process.env.npm_execpath;
-assert(npmCli, 'Run this check with: npm run package:check');
 
 function walk(base, dir = base) {
   if (!existsSync(dir)) return [];
@@ -57,8 +57,15 @@ function checkLinks(installed, files) {
 
 function checkConsumer(consumer, installed, env) {
   // Use the installed entry directly: npm exec can change cwd in nested projects.
-  const cli = (cwd, ...args) => JSON.parse(execFileSync(process.execPath,
-    [join(installed, 'dist', 'cli.js'), ...args, '--json'], { cwd, env, encoding: 'utf8', timeout: 45000 }));
+  const cli = (cwd, ...args) => {
+    try {
+      return JSON.parse(execFileSync(process.execPath,
+        [join(installed, 'dist', 'cli.js'), ...args, '--json'], { cwd, env, encoding: 'utf8', timeout: 45000 }));
+    } catch (error) {
+      if (error.stdout) console.error(error.stdout);
+      throw error;
+    }
+  };
   execFileSync('git', ['init', '-q', '--template='], { cwd: consumer, env });
   const starter = join(consumer, 'wrongtree.json');
   cpSync(join(installed, 'examples', 'checkout', 'api.mjs'), join(consumer, 'server.mjs'));
@@ -78,6 +85,7 @@ function checkConsumer(consumer, installed, env) {
 
   const checkout = join(consumer, 'checkout');
   cpSync(join(installed, 'examples', 'checkout'), checkout, { recursive: true });
+  settleFixture(checkout);
   // Doctor probes both fixed ports by binding, not connecting. A conflict must
   // abort here before the test can issue a request to another listener.
   const doctor = cli(checkout, 'doctor', 'checkout');
@@ -102,60 +110,72 @@ function checkConsumer(consumer, installed, env) {
     [['api', 'MATCH', 2, false], ['web', 'MATCH', 1, false]]);
 }
 
-checkManifest(JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')));
-checkBuild();
-
-const dir = mkdtempSync(join(tmpdir(), 'wrongtree-package-'));
-try {
-  // The outer npm run exports its own settings; an empty cache and config prove the tarball stands alone.
-  const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(npm_|git_|init_cwd$)/i.test(name)));
-  const userconfig = join(dir, 'npmrc');
-  writeFileSync(userconfig, '');
-  Object.assign(env, { GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: userconfig,
-    TMPDIR: dir, TEMP: dir, TMP: dir, npm_config_cache: join(dir, 'cache'), npm_config_userconfig: userconfig,
-    npm_config_offline: 'true', npm_config_audit: 'false', npm_config_fund: 'false', npm_config_update_notifier: 'false' });
-  const npm = (cwd, ...args) => execFileSync(process.execPath, [npmCli, ...args], {
-    cwd, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], timeout: 120000,
-  });
-
-  const packed = join(dir, 'packed');
-  const consumer = join(dir, 'consumer');
-  mkdirSync(packed);
-  mkdirSync(consumer);
-  writeFileSync(join(consumer, 'package.json'), '{"name":"package-check","private":true}\n');
-
-  npm(root, 'pack', '--silent', '--ignore-scripts', '--pack-destination', packed);
-  const tarballs = readdirSync(packed);
-  assert.equal(tarballs.length, 1, 'Expected one tarball');
-  npm(consumer, 'install', '--silent', '--ignore-scripts', join(packed, tarballs[0]));
-
-  const installed = join(consumer, 'node_modules', 'wrongtree');
-  const files = walk(installed).sort();
-  const guides=JSON.parse(readFileSync(join(root,'package.json'),'utf8')).files.filter(file=>file.startsWith('docs/'));
-  assert(guides.includes('docs/onboarding.md') && guides.every(file=>/^docs\/[a-z-]+\.md$/.test(file)));
-  const expected = ['package.json', 'README.md', 'LICENSE', ...guides,
-    'assets/logo.svg', 'assets/mascot.svg', 'assets/demo.svg', 'CONTRIBUTING.md',
-    ...['dist', 'integrations', 'examples/checkout'].flatMap(folder =>
-      walk(join(root, folder)).map(file => `${folder}/${file}`)),
-  ].sort();
-  assert(expected.includes('examples/checkout/wrongtree.json'), 'Missing checkout example');
-  assert.deepEqual(files, expected, 'Unexpected package contents');
-  const unsafe = files.filter(file => /(^|\/)(\.env[^/]*|\.npmrc|\.wrongtree|node_modules|coverage)(\/|$)|\.(tgz|log|pem|key)$/i.test(file));
-  assert.deepEqual(unsafe, [], 'Files that must not ship');
-  checkManifest(JSON.parse(readFileSync(join(installed, 'package.json'), 'utf8')));
-  checkLinks(installed, files);
-  assert.deepEqual(readdirSync(join(consumer, 'node_modules')).filter(name => !name.startsWith('.')), ['wrongtree']);
-
-  // npm exec resolves the installed bin shim on every platform, including .cmd on Windows.
-  const demo = JSON.parse(npm(consumer, 'exec', '--yes=false', '--', 'wrongtree', 'demo', '--json'));
+function checkDemo(demo) {
   assert.equal(demo.exitCode, 0);
   assert.deepEqual(demo.results.map(result => [result.scenario, result.test, result.runtime]), [
     ['correct', 'PASS', 'MATCH'], ['misrouted', 'PASS', 'DIFFERENT'], ['missing', 'PASS', 'UNKNOWN'],
   ]);
+}
+
+export function checkInstallation(dir, { npm, env }, tarball, manifest, expected) {
+  checkDistributionFiles(expected);
+  // Follow the README from an empty directory, before warming the install cache.
+  const empty = join(dir, 'no-save');
+  mkdirSync(empty);
+  npm(empty, 'install', '--offline', '--ignore-scripts', '--no-audit', '--no-fund', '--no-save', tarball);
+  assert.deepEqual(readdirSync(empty), ['node_modules']);
+  assert.deepEqual(readdirSync(join(empty, 'node_modules')).filter(name => !name.startsWith('.')), ['wrongtree']);
+  const localCli = command => JSON.parse(execFileSync(process.execPath,
+    ['./node_modules/wrongtree/dist/cli.js', command, '--json'], { cwd: empty, env, encoding: 'utf8', timeout: 45000 }));
+  assert.equal(localCli('--version').version, manifest.version);
+  checkDemo(localCli('demo'));
+  assert.deepEqual(readdirSync(empty), ['node_modules']);
+
+  const packed = join(dir, 'previous-packed');
+  const consumer = join(dir, 'consumer');
+  mkdirSync(packed);
+  mkdirSync(consumer);
+  const original = { name: 'package-check', private: true };
+  writeFileSync(join(consumer, 'package.json'), JSON.stringify(original) + '\n');
+  const readConsumer = file => JSON.parse(readFileSync(join(consumer, file), 'utf8'));
+
+  npm(consumer, 'install', '--silent', '--ignore-scripts', tarball);
+  const saved = readConsumer('package.json');
+  assert.equal(saved.name, original.name);
+  assert.equal(saved.private, original.private);
+  assert.match(saved.dependencies.wrongtree, /^file:/);
+  assert.equal(readConsumer('package-lock.json').packages['node_modules/wrongtree'].version, manifest.version);
+
+  const installed = join(consumer, 'node_modules', 'wrongtree');
+  const files = walk(installed).sort();
+  assert(expected.includes('examples/checkout/wrongtree.json'), 'Missing checkout example');
+  assert.deepEqual(files, expected, 'Unexpected package contents');
+  const unsafe = files.filter(file => /(^|\/)(\.env[^/]*|\.npmrc|\.wrongtree|node_modules|coverage)(\/|$)|\.(tgz|log|pem|key)$/i.test(file));
+  assert.deepEqual(unsafe, [], 'Files that must not ship');
+  assert.deepEqual(JSON.parse(readFileSync(join(installed, 'package.json'), 'utf8')), manifest);
+  checkLinks(installed, files);
+  assert.deepEqual(readdirSync(join(consumer, 'node_modules')).filter(name => !name.startsWith('.')), ['wrongtree']);
+
+  // npm exec resolves the installed bin shim on every platform, including .cmd on Windows.
+  const installedVersion=()=>JSON.parse(npm(consumer,'exec','--yes=false','--','wrongtree','--version','--json')).version;
+  assert.equal(installedVersion(), manifest.version);
+  const names = Object.keys(manifest.exports).map(key => manifest.name + key.slice(1));
+  execFileSync(process.execPath, ['--input-type=module', '-e', `await Promise.all(${JSON.stringify(names)}.map(name => import(name)))`],
+    { cwd: consumer, env, timeout: 30000 });
+  const demo = JSON.parse(npm(consumer, 'exec', '--yes=false', '--', 'wrongtree', 'demo', '--json'));
+  checkDemo(demo);
   const project = join(consumer, 'project');
   mkdirSync(project);
   writeFileSync(join(project, 'package.json'), '{"name":"starter","private":true}\n');
   checkConsumer(project, installed, env);
+  const input = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: {
+    protocolVersion: '2025-11-25', capabilities: {}, clientInfo: { name: 'package-check', version: '1' },
+  } }) + '\n';
+  const handshake = JSON.parse(execFileSync(process.execPath, [join(installed, 'dist', 'cli.js'), 'mcp'],
+    { cwd: join(project, 'checkout'), input, env, encoding: 'utf8', timeout: 10000 }));
+  assert.deepEqual(handshake.result.serverInfo, { name: manifest.name, version: manifest.version });
+  const snapshot = () => Object.fromEntries(walk(project).map(name => [name, readFileSync(join(project, name))]));
+  const before = snapshot();
   // Exercise npm's replacement/removal path using a synthetic earlier build of
   // our own zero-dependency CLI. No registry lookup, scripts or global prefix.
   const previous=join(dir,'previous');
@@ -170,18 +190,54 @@ try {
   const contents='{"services":{},"checks":{"kept":{}}}\n';
   writeFileSync(config,contents,{flag:'wx'});
   npm(consumer,'install','--silent','--ignore-scripts',join(packed,priorName));
-  const installedVersion=()=>JSON.parse(npm(consumer,'exec','--yes=false','--','wrongtree','--version','--json')).version;
   assert.equal(installedVersion(),earlier.version);
   assert(existsSync(join(installed,'dist','retired.js')));
-  npm(consumer,'install','--silent','--ignore-scripts',join(packed,tarballs[0]));
-  assert.equal(installedVersion(),JSON.parse(readFileSync(join(root,'package.json'),'utf8')).version);
+  npm(consumer,'install','--silent','--ignore-scripts',tarball);
+  assert.equal(installedVersion(),manifest.version);
   assert.deepEqual(walk(installed).sort(),files);
   assert.deepEqual(JSON.parse(npm(consumer,'exec','--yes=false','--','wrongtree','list','--json')).checks,['kept']);
   npm(consumer,'uninstall','--silent','--ignore-scripts','wrongtree');
+  const removed = readConsumer('package.json');
+  assert.equal(removed.name, original.name);
+  assert.equal(removed.private, original.private);
+  const lock = readConsumer('package-lock.json');
+  assert.equal(lock.name, original.name);
+  assert.deepEqual(Object.keys(lock.packages), ['']);
+  assert.equal(lock.packages[''].name, original.name);
+  for (const entry of [removed, lock, lock.packages['']]) assert.deepEqual(entry.dependencies ?? {}, {});
   assert(!existsSync(installed));
   for (const name of ['wrongtree','wrongtree.cmd','wrongtree.ps1']) assert(!existsSync(join(consumer,'node_modules','.bin',name)));
   assert.equal(readFileSync(config,'utf8'),contents);
-  console.log(`Package check passed: ${files.length} files, offline install, installed demo, discovery, starter preview/create, doctor, checkout PASS MATCH STABLE, synthetic-version upgrade and removal. Still private; nothing published.`);
-} finally {
-  rmSync(dir, { recursive: true, force: true, maxRetries: 4 });
+  assert.deepEqual(snapshot(), before, 'Upgrade or removal changed the consumer project');
+  return { version: manifest.version, mcpVersion: handshake.result.serverInfo.version, exports: names, demo: demo.results.map(result => result.runtime),
+    checkout: 'PASS MATCH STABLE', upgradeFrom: earlier.version, removed: true, projectPreserved: true };
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
+  const npmCli = process.env.npm_execpath;
+  assert(npmCli, 'Run this check with: npm run package:check');
+  const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+  checkManifest(manifest);
+  checkBuild();
+  const guides = manifest.files.filter(file => file.startsWith('docs/'));
+  assert(guides.includes('docs/onboarding.md') && guides.every(file => /^docs\/[a-z-]+\.md$/.test(file)));
+  const expected = ['package.json', 'README.md', 'LICENSE', ...guides,
+    'assets/logo.svg', 'assets/mascot.svg', 'assets/demo.svg', 'CONTRIBUTING.md',
+    ...['dist', 'integrations', 'examples/checkout'].flatMap(folder =>
+      walk(join(root, folder)).map(file => `${folder}/${file}`)),
+  ].sort();
+  checkDistributionFiles(expected);
+  const dir = mkdtempSync(join(tmpdir(), 'wrongtree-package-'));
+  try {
+    const runner = offlineNpm(dir);
+    const packed = join(dir, 'packed');
+    mkdirSync(packed);
+    runner.npm(root, 'pack', '--silent', '--ignore-scripts', '--pack-destination', packed);
+    const tarballs = readdirSync(packed);
+    assert.equal(tarballs.length, 1, 'Expected one tarball');
+    checkInstallation(dir, runner, join(packed, tarballs[0]), manifest, expected);
+    console.log(`Package check passed: ${expected.length} files, offline install, installed demo, discovery, starter preview/create, doctor, checkout PASS MATCH STABLE, synthetic-version upgrade and removal. Still private; nothing published.`);
+  } finally {
+    rmSync(dir, { recursive: true, force: true, maxRetries: 4 });
+  }
 }

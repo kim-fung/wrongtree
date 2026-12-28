@@ -7,26 +7,31 @@ import type { startReceipt, ReceiptResult } from './receipts.js';
 const ui = terminal();
 const help = `${ui.title('Your tests passed. Did they test the right code?')}
 
+Start here
   wrongtree demo [correct|misrouted|missing]  Try a disposable checkout
+  wrongtree init --dry-run [--project PATH]  Preview a starter without writing it
+  wrongtree doctor [check]                   Inspect setup or discover if unconfigured
+  wrongtree run [check] [-- command ...]     Run a trusted check (default: default)
+
+Setup and verification
   wrongtree discover                         Inspect projects and stacks (read-only)
   wrongtree containers [--project PATH]      Inspect local Compose metadata without Docker
   wrongtree init                             Create a starter wrongtree.json
-  wrongtree init --dry-run [--project PATH]  Preview a starter without writing it
   wrongtree init --interactive               Choose a project and confirm a port
   wrongtree init --goal help --interactive   Choose what you want to verify
   wrongtree init --goal GOAL --dry-run       Preview service, tests, browser or pair
   wrongtree init --template TYPE --dry-run   Preview node, python, existing or browser
   wrongtree init --template TYPE --interactive  Review settings and confirm creation
   wrongtree list                             List configured checks
-  wrongtree doctor [check]                   Inspect setup or discover if unconfigured
   wrongtree doctor --all                     Validate configured checks without binding ports
   wrongtree check [check] [--request ID]     Compare existing local build markers
   wrongtree browser [check]                  Exercise a local page with Playwright
-  wrongtree run [check] [-- command ...]     Run a trusted check (default: default)
   wrongtree watch [check]                    Observe inputs; existing services receive HTTP GETs
   wrongtree watch NAME --rerun               Allow repeated execution of a trusted check
   wrongtree watch [check] --once             Observe once, or run once with NAME --rerun
   wrongtree watch [check] --interval MS --debounce MS  Set polling and quiet times
+
+Evidence and agents
   wrongtree completion [check]               Read-only review; always exits nonzero (2, 21 or 22)
   wrongtree evidence-plan [kind]             Explain supported checks and evidence gaps
   wrongtree history                          List local receipts, newest first
@@ -97,6 +102,12 @@ sse, http-client, service-worker-cache or build-provenance.`, 'evidence-plan que
     'Serve local evidence over standard input and output. No additional options.', 'mcp'],
 };
 
+function packageVersion(): string {
+  const {version} = JSON.parse(readFileSync(new URL('../package.json',import.meta.url),'utf8'));
+  if (typeof version !== 'string' || !version) throw new Error('Missing package version');
+  return version;
+}
+
 async function main(args: string[]) {
   const split = args.indexOf('--');
   const raw = split < 0 ? args : args.slice(0, split);
@@ -149,7 +160,7 @@ Example: wrongtree ${example}`);
     if (args.length!==1) {console.error('Usage: wrongtree mcp');return 2;}
     try {
       const [{serveMcp},{evidenceTools}]=await Promise.all([import('./mcp.js'),import('./agent.js')]);
-      await serveMcp(evidenceTools()); return 0;
+      await serveMcp(evidenceTools(), packageVersion()); return 0;
     }
     catch { console.error('Cannot serve evidence. Start MCP inside a configured WrongTree project.');return 2; }
   }
@@ -206,12 +217,18 @@ Example: wrongtree ${example}`);
     (command !== 'run' && override) || (command !== 'init' && (dryRun || interactive || index >= 0)) ||
     (['init','list','discover','--version','-v'].includes(command) && selected !== undefined) ||
     (command === 'demo' && selected !== undefined && !scenarios.includes(selected as Scenario))) {
-    console.error(json ? JSON.stringify({schemaVersion: 1, error: 'Invalid arguments'}) : help);
+    // Never echo arbitrary command, path or argument values into diagnostics.
+    const hint = agent && command && ['run','check','browser'].includes(command) && !selected
+      ? `--agent requires a check name. Use wrongtree list, then wrongtree ${command} NAME --agent.`
+      : agent && override ? '--agent cannot be combined with a command override.'
+      : command && Object.hasOwn(guides,command) ? `Invalid arguments for ${command}. See wrongtree ${command} --help.`
+      : 'Unknown or missing command. Run wrongtree --help for available commands.';
+    console.error(json ? JSON.stringify({schemaVersion: 1, error: 'Invalid arguments', hint}) : hint);
     return 2;
   }
   if (command === '--version' || command === '-v') {
     try {
-      const {version} = JSON.parse(readFileSync(new URL('../package.json',import.meta.url),'utf8'));
+      const version = packageVersion();
       console.log(json ? JSON.stringify({schemaVersion:1, version}) : `wrongtree ${version}`);
       return 0;
     } catch {
@@ -304,18 +321,22 @@ Example: wrongtree ${example}`);
       if (command === 'doctor') {
         const {trackSources}=await import('./source.js');
         await config.checkPorts(project);
-        const source = await trackSources(project.inputs).finish();
+        const tracker = trackSources(project.inputs);
+        const source = await tracker.finish();
+        const advice = tracker.diagnostics();
+        if (source.status === 'CHANGED') advice.push('Review recent edits and wait for file activity to stop before running doctor again.');
+        if (source.status === 'UNKNOWN' || source.incomplete) advice.push('Check that all declared inputs exist and are readable, watchable files.');
         project.assertCurrent();
         const services = project.selected.map(({service, port, root, actual,python}) => ({service, port, expectedTree:root === actual,
           ...(python?{python:{interface:python.kind,selection:python.prefix?'venv':python.command==='python'||python.command==='python3'?'PATH':'executable'}}:{})}));
         const exitCode = services.some(s => !s.expectedTree) ? 20 : source.status === 'STABLE' ? 0 : 22;
-        if (json) console.log(JSON.stringify({schemaVersion:1, check:project.name, services, source, exitCode}));
+        if (json) console.log(JSON.stringify({schemaVersion:1, check:project.name, services, source, ...(advice.length ? {advice} : {}), exitCode}));
         else {
           console.log(ui.title(`${project.name} setup (no services started)`));
           for (const s of services) console.log(`  ${s.service} :${s.port}  ${s.expectedTree ? 'expected tree' : 'different tree — check entry and root'}`+
             (s.python?` · Python ${s.python.interface.toUpperCase()} (${s.python.selection}, not started)` : ''));
           console.log(`  ${source.count} inputs: ${ui.status(source.status)}`);
-          if (source.status !== 'STABLE') console.log('Check that all declared inputs exist and are readable, watchable files.');
+          for (const message of advice) console.log(message);
           if (!exitCode) console.log(`\nNext: wrongtree run ${project.name}`);
         }
         return exitCode;

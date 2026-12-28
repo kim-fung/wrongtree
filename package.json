@@ -48,6 +48,7 @@
     "demo": "npm run build --silent && node dist/cli.js demo",
     "benchmark": "npm run build --silent && node scripts/bench/run.mjs",
     "candidate:check": "node scripts/private-candidate.mjs",
+    "preview:check": "node scripts/preview-package.mjs",
     "stress": "node scripts/bench/stress.mjs --local",
     "test": "npm run build --silent && node --test test/*.test.mjs",
     "package:check": "node scripts/check-package.mjs",

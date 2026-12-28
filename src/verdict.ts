@@ -116,10 +116,10 @@ export function assess(project: Project, files: Set<string>, passed: boolean, de
   for (const m of modules) {
     if (m.status === 'DIFFERENT') advice.push(`${m.service} loaded a module outside its expected worktree. Review imports.`);
     if (m.status === 'UNKNOWN') advice.push(`Module evidence for ${m.service} is incomplete. Check runtime support and file access.`);
-    if (m.changed) advice.push(`A loaded module changed in ${m.service}. Restart and rerun.`);
+    if (m.changed) advice.push(`A loaded module's fingerprint changed in ${m.service}. Check its contents and metadata before restarting.`);
   }
   if (incomplete) advice.push('Some source evidence is missing. Check that every input is a readable, watchable file.');
-  if (source.status === 'CHANGED') advice.push('Source changed during verification. Stop edits and rerun this check.');
+  if (source.status === 'CHANGED') advice.push('Review file activity and background writers. After activity stops, rerun once. Exit 21 is not a verified pass.');
   if (project.overridden) advice.push('This run used an override. Repeat the original -- arguments to use it again.');
   return {schemaVersion: 1, check: project.name, test: passed ? 'PASS' : 'FAIL', runtime, source,
     ...(goals.length?{requiredRequests:{total:goals.length,missing:unmet}}:{}),

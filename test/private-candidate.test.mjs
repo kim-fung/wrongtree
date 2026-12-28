@@ -58,6 +58,7 @@ function checkout(t) {
 
 test('strict JSON fails before building when HEAD is absent or inputs are dirty', t => {
   const { git, write, cli } = checkout(t);
+  write('package.json', readFileSync(new URL('../package.json', import.meta.url)));
   const fails = pattern => assert.throws(cli, error => {
     assert.equal(error.status, 1);
     assert.equal(error.stdout, '');

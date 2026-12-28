@@ -193,7 +193,8 @@ test('Python ambiguity requires a choice and writes the exact reviewed starter',
   const selected=run([...args,'--dry-run','--json']);assert.equal(selected.config.services.api.entry,'wsgi.py');
   run(args);assert.deepEqual(JSON.parse(readFileSync(file,'utf8')),selected.config);
   assert.equal(run(['doctor','--all','--json']).checks[0].mode,'run');
-  assert.match(run(args,2),/existing/);
+  assert.match(run(args,2),/already exists.*existing file.*doctor --all/);
+  assert.deepEqual(JSON.parse(readFileSync(file,'utf8')),selected.config);
 });
 
 test('guided creation prints exact JSON before consent, declines by default and cancels on EOF',t=>{
