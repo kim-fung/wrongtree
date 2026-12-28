@@ -2,13 +2,34 @@ name: Diagnose loopback WSGI startup
 on:
   push:
     branches: [diagnose-wsgi]
-permissions: {}
+permissions:
+  contents: read
 jobs:
   observe:
-    timeout-minutes: 3
+    timeout-minutes: 6
     runs-on: macos-latest
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '22.14.0'
+      - run: npm ci --ignore-scripts --no-audit --no-fund && npm run build
+      - name: Trace the managed launcher inside the actual fixture
+        run: |
+          python3 -I -B - <<'PY'
+          from pathlib import Path
+          import os
+          path = Path('integrations/python/serve.py')
+          trace = Path(os.environ['RUNNER_TEMP']) / 'wsgi-stack.txt'
+          path.write_text(f"import faulthandler\ntrace = open({str(trace)!r},'a')\nfaulthandler.dump_traceback_later(4, file=trace)\n" + path.read_text())
+          PY
+          node --test --test-name-pattern='managed Python GET observes' test/python.test.mjs
+      - if: always()
+        run: cat "$RUNNER_TEMP/wsgi-stack.txt"
       - name: Record blocking Python frames during local WSGI setup
+        if: always()
         run: |
           python3 -I -B - <<'PY'
           import faulthandler, time, sys
