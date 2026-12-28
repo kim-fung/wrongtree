@@ -8,6 +8,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { settleFixture } from './settle.mjs';
 import { readModuleEvidence } from '../dist/modules.js';
+import { windowsEntryArgument } from '../dist/runtime.js';
+
+// Match the managed launcher's path spelling while keeping the observer's
+// absolute entry and independent expected root in every scenario.
+const launchPath = (cwd, entry) => process.platform === 'win32' ? windowsEntryArgument(cwd, entry) : entry;
 
 const modules = new URL('../dist/modules.js', import.meta.url).href;
 const preload = (before = '') => 'data:text/javascript,' + encodeURIComponent(
@@ -44,7 +49,7 @@ function setup(t) {
     put(`main/${name}`, code);
     settleFixture();
     const entry = join(root, name);
-    const result = spawnSync(process.execPath, ['--no-deprecation', '--import', loader, entry], {
+    const result = spawnSync(process.execPath, ['--no-deprecation', '--import', loader, launchPath(root,entry)], {
       cwd: root, encoding: 'utf8', timeout: 20000,
       env: { ...gitEnv, NODE_OPTIONS: '', WRONGTREE_DIR: dir, WRONGTREE_SERVICE: 'api', WRONGTREE_ROOT: root,
         WRONGTREE_ENTRY: entry, ...env },
@@ -94,7 +99,7 @@ for (const [label, loader, supported] of loaders) {
     writeFileSync(shared, `import './price.mjs';`);
     const dir = join(base, 'shared-evidence');
     mkdirSync(dir);
-    const result = spawnSync(process.execPath, ['--import', loader, shared], { encoding: 'utf8', timeout: 20000,
+    const result = spawnSync(process.execPath, ['--import', loader, launchPath(process.cwd(),shared)], { encoding: 'utf8', timeout: 20000,
       env: { ...gitEnv, NODE_OPTIONS: '', WRONGTREE_DIR: dir, WRONGTREE_SERVICE: 'api',
         WRONGTREE_ROOT: join(base, 'other'), WRONGTREE_ENTRY: shared } });
     assert.equal(result.status, 0, result.stderr);
