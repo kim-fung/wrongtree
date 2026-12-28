@@ -65,11 +65,11 @@ export function trackSources(files: string[]) {
       if (!shared && !statSync(file).isFile()) throw new Error('Expected a source file');
       const initial = fingerprint(file);
       before.set(file, initial);
-      monitor(file, shared, event => {
+      monitor(file, shared, () => {
+        // A queued change can arrive after both bytes and timestamps match again.
+        active.add(file);
         try {
-          const different = !initial.startsWith(`${metadata(file)}:`);
-          if (different) witnessed.add(file);
-          if (event === 'rename' || process.platform !== 'win32' || different) active.add(file);
+          if (!initial.startsWith(`${metadata(file)}:`)) witnessed.add(file);
         } catch { incomplete = true; }
       });
     } catch {

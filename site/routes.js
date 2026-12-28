@@ -9,7 +9,7 @@ const copy = document.querySelector('#copy');
 const signal = document.querySelector('#signal');
 let reset;
 
-function select(route) {
+function select(route, animate = true) {
   const [status, exit, reason] = routes[route];
   panel.dataset.route = route;
   document.querySelector('#status').textContent = status;
@@ -19,11 +19,11 @@ function select(route) {
   copy.textContent = 'Copy';
   signal.setAttribute('d', panel.querySelector(`.route.${route}`).getAttribute('d'));
   for (const animation of signal.getAnimations()) animation.cancel();
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  if (animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     signal.animate([{strokeDashoffset: 1}, {strokeDashoffset: 0}], {duration: 580, easing:'cubic-bezier(.2,.7,.2,1)'});
   }
 }
-panel.addEventListener('change', event => select(event.target.value));
+panel.addEventListener('change', event => select(event.target.value, !event.target.matches(':focus-visible')));
 select(panel.querySelector(':checked').value);
 copy.addEventListener('click', async () => {
   const text = command.textContent;

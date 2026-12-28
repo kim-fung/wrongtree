@@ -42,6 +42,8 @@ try {
     await page.locator(':checked').focus();
     await page.keyboard.press('ArrowRight');
     assert.equal(await page.locator('#status').textContent(),'UNKNOWN');
+    assert.equal(await page.evaluate(() => document.querySelector('#signal').getAnimations().length),0);
+    assert.equal(await page.locator('.flag').evaluate(el => el.getClientRects().length),1);
     await page.keyboard.press('Tab');
     assert.equal(await page.evaluate(() => document.activeElement.id),'copy');
     await page.close();

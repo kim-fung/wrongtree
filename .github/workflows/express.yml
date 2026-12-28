@@ -1,0 +1,41 @@
+name: Express compatibility
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  express:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.14.0'
+          package-manager-cache: false
+      - name: Build WrongTree
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run build
+      - name: Verify MDN sources and install production dependencies without scripts
+        env:
+          TRIAL_RUNNER: ${{ runner.environment }}
+        run: node scripts/check-express.mjs prepare
+      - name: Test GET /users with loopback only
+        timeout-minutes: 5
+        run: |
+          docker run --rm --init --network none --read-only --user 1000:1000 \
+            --cap-drop ALL --security-opt no-new-privileges --pids-limit 128 \
+            --cpus 2 --memory 1g --memory-swap 1g --tmpfs /tmp:rw,nosuid,nodev,size=384m,mode=1777 \
+            --mount "type=bind,src=$RUNNER_TEMP/express-input,dst=/input,readonly" \
+            --mount "type=bind,src=$PWD/dist,dst=/tool/dist,readonly" \
+            --mount "type=bind,src=$PWD/package.json,dst=/tool/package.json,readonly" \
+            --mount "type=bind,src=$PWD/scripts/check-express.mjs,dst=/tool/check-express.mjs,readonly" \
+            node:24.14.0-bookworm@sha256:1698b8f453a36aa5b2545a0ab21b1781bef5c62a4626a2e8d2a01e7cde4fad45 \
+            env -i HOME=/tmp PATH=/usr/local/bin:/usr/bin:/bin \
+            node /tool/check-express.mjs test

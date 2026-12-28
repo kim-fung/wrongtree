@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,8 +16,9 @@ const revision='a'.repeat(40);
 const browser={web:'web',api:'api',page:'/',script:'/app.js',request:'/price',webBuild:'web-1',revision,
   click:'load',result:'price',text:'80'};
 
-function fixture(t,edit=()=>{}) {
-  const cwd=mkdtempSync(join(tmpdir(),'wt completion '));
+function fixture(t,edit=()=>{},parent=tmpdir()) {
+  // Mock the physical cwd seen by the CLI, not a temp directory alias.
+  const cwd=realpathSync.native(mkdtempSync(join(parent,'wt completion ')));
   t.after(()=>rmSync(cwd,{recursive:true,force:true,maxRetries:4}));
   const env=Object.fromEntries(Object.entries(process.env).filter(([k])=>!/^GIT_/i.test(k)));
   Object.assign(env,{GIT_CONFIG_NOSYSTEM:'1',GIT_CONFIG_GLOBAL:join(cwd,'empty')});
@@ -35,7 +36,9 @@ function fixture(t,edit=()=>{}) {
   // Executing either file would leave a trace.
   for (const file of ['server.mjs','client.mjs']) put(file,`import {writeFileSync} from 'node:fs';writeFileSync('executed','');`);
   put('logic.txt','private-content');
-  git('init','-q','--template=');git('add','.');git('commit','-qm','fixture');
+  git('init','-q','--template=');git('add','.');
+  // Detached maintenance can remove its lock during the no-write comparison.
+  git('-c','maintenance.auto=false','commit','-qm','fixture');
   settleFixture(cwd);
   function call(exit,...args) {
     const r=spawnSync(process.execPath,[cli,'completion',...args],{cwd,env,encoding:'utf8',timeout:60000});
@@ -86,7 +89,12 @@ test('guidance covers every configured mode without executing, writing or claimi
 });
 
 test('saved evidence never exits 0 and stale source fails closed',t=>{
-  const {call,put,save}=fixture(t);
+  // Exercise a temp directory alias like /var -> /private/var on macOS.
+  const base=mkdtempSync(join(tmpdir(),'wt alias '));
+  t.after(()=>rmSync(base,{recursive:true,force:true,maxRetries:4}));
+  const target=mkdtempSync(join(base,'physical ')),alias=join(base,'alias');
+  symlinkSync(target,alias,'junction');
+  const {call,put,save}=fixture(t,undefined,alias);
   const {id}=save();
   const current=call(22,'managed','--json');
   assert.equal(current.checks[0].evidence.status,'UNCHANGED');

@@ -93,6 +93,23 @@ test('unmoved synthetic timestamps are stable, so the change cases are not vacuo
   assert.deepEqual(tracker.diagnostics(),[]);
 });
 
+test('a change delivered after restoration counts even when timestamps never advance', async t=>{
+  for (const count of [1, 2]) {
+    await t.test(`${count} inputs`, async t=>{
+      const {put,state}=fixture(t);
+      const files=[put('entry.mjs','initial')];
+      if (count===2) files.push(put('other.mjs','initial'));
+      const tracker=trackSources(files);
+      const file=files.at(-1);
+      writeFileSync(file,'changed');
+      writeFileSync(file,'initial');
+      state.notify('change',count===1?'entry.mjs':'other.mjs');
+      assert.deepEqual(await tracker.finish(),{status:'CHANGED',count});
+      assert.match(tracker.diagnostics().join(' '),/^File activity was observed for 1 input,/);
+    });
+  }
+});
+
 test('a ctime movement seen by the watcher survives restoration before the final read',async t=>{
   const {put,touch,state}=fixture(t);
   const file=put('entry.mjs','same');
