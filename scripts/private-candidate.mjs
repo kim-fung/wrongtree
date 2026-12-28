@@ -73,9 +73,9 @@ export function readTar(archive) {
 // A manifest edit alone cannot extend the release boundary. Each additional
 // guide, example or integration requires independent review here too.
 const guides = ['adapters','agents','benchmarks','browser','compatibility','completion','containers',
-  'ecosystems','evidence','extended-evidence','integration-checks','onboarding','python','receipts',
+  'ecosystems','evidence','extended-evidence','integration-checks','onboarding','python','receipts','reference',
   'typescript','watch'].map(name => `docs/${name}.md`);
-const assets = ['assets/logo.svg','assets/mascot.svg','assets/demo.svg','CONTRIBUTING.md'];
+const assets = ['assets/logo.svg','assets/demo.svg','CONTRIBUTING.md'];
 export function checkDistributionFiles(paths) {
   const reviewed = ['package.json','README.md','LICENSE',...guides,...assets,
     'integrations/cursor/wrongtree.mdc','integrations/python/serve.py','integrations/python/wrongtree.py',

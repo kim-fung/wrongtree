@@ -25,7 +25,7 @@ The Python lab used CPython 3.13.17 and pytest 9.2.0. The negative cases modifie
 
 Build with `npm run build` in the source checkout. Use trusted temporary labs. The harnesses run third-party code, bind local ports, exercise disposable Git projects and remove those projects. They leave the supplied dependency installations in place.
 
-1. Prepare a JavaScript lab using the [README commands](../README.md#javascript-and-typescript-integrations-development-preview). For the second lab substitute `vite@8` and version 12 of `@nestjs/core`, `@nestjs/common` and `@nestjs/platform-express`. With `--servers-only`, the runner and package-manager dependencies can be omitted.
+1. Prepare a JavaScript lab using the [integration setup commands](reference.md#javascript-and-typescript-integrations-development-preview). For the second lab substitute `vite@8` and version 12 of `@nestjs/core`, `@nestjs/common` and `@nestjs/platform-express`. With `--servers-only`, the runner and package-manager dependencies can be omitted.
 2. Prepare a separate Playwright lab as described in [browser verification](browser.md). Use an installed browser channel, or omit the channel for Playwright Chromium. Omit the lab to skip the browser case explicitly.
 3. For Python, prepare the [Python matrix environment](python.md#reproduce-the-framework-matrix) and make `uv` available on PATH.
 

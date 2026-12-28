@@ -85,7 +85,7 @@ marker = identity_wsgi(app.wsgi_app, service='api',
 app.wsgi_app = marker
 ```
 
-Supply the running artifact's build identifier and full lowercase revision at startup. Set `services.api.identity.path` to `/__build.json` and `identity.build` to the expected identifier. Call `marker.report(id)` with a fresh, non-secret ID when a request is handled. `report_requests=True` supplies explicit empty history for browser checks. See [existing checks](../README.md#inspect-an-already-running-application) and [browser response headers](browser.md). Keep wrappers out of production and off public proxies. These markers are application claims; `check` does not execute tests.
+Supply the running artifact's build identifier and full lowercase revision at startup. Set `services.api.identity.path` to `/__build.json` and `identity.build` to the expected identifier. Call `marker.report(id)` with a fresh, non-secret ID when a request is handled. `report_requests=True` supplies explicit empty history for browser checks. See [existing checks](reference.md#inspect-an-already-running-application) and [browser response headers](browser.md). Keep wrappers out of production and off public proxies. These markers are application claims; `check` does not execute tests.
 
 ## Reproduce the framework matrix
 

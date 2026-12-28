@@ -1,10 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-labelledby="title">
-  <title id="title">WrongTree: a fork in a Git tree with a check on one branch</title>
-  <rect x="2" y="2" width="92" height="92" rx="24" fill="#103e34"/>
-  <g fill="none" stroke="#fff6db" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M46 72V59c0-12-21-8-21-25M46 59c0-12 18-10 18-22"/>
-    <circle cx="46" cy="72" r="7" fill="#103e34"/>
-    <circle cx="25" cy="28" r="8" fill="#f6ab46" stroke="#f6ab46"/>
-    <path d="m51 24 10 9 17-17" stroke="#9eedad"/>
-  </g>
+  <title id="title">WrongTree — a Git fork inside a pine</title>
+  <path fill="#113b31" d="M44 2 67 35H55L74 60H59L80 84H51V94H37V84H8L29 60H14L33 35H21Z"/>
+  <path d="M44 85V34M44 65 31 52M44 77 57 64" fill="none" stroke="#f3f5e9" stroke-linejoin="round" stroke-linecap="round" stroke-width="5"/>
+  <g fill="#f3f5e9"><circle cx="44" cy="32" r="5"/><circle cx="31" cy="52" r="4"/><circle cx="57" cy="64" r="4"/></g>
+  <circle cx="74" cy="18" r="9" fill="#ec863f"/>
 </svg>

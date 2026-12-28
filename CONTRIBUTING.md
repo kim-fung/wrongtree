@@ -25,6 +25,8 @@ Keep changes focused. Add a regression test for behavior changes and update affe
 
 ## Offline walkthrough
 
+The README banner embeds the pine mark and the forest artwork. Edit `scripts/brand/demo.svg` and run `node scripts/brand/render.mjs` after changing the template, logo or `assets/forest.jpg`. Use `node scripts/brand/render.mjs --check` to confirm the committed banner matches. Keep the final result visible with reduced motion.
+
 Open `site/index.html` directly. With a local Playwright installation and Chromium available, `node scripts/check-site.mjs` compares each route against fresh CLI controls at five widths. Set `PLAYWRIGHT_MODULE` to an absolute path to an existing Playwright module and `PLAYWRIGHT_CHANNEL` to `chrome` to use a local Chrome install. The optional check adds no package dependency. After building, `npm run integrations:check` verifies the five client layouts in temporary projects.
 
 ## Local performance checks

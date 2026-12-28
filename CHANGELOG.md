@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — v0.1.0 preview
+## v0.1.0 — Developer preview
 
 - Try the [local demo](README.md#try-the-local-demo) to see a passing price test with a matching API, an API from a different worktree, or missing evidence.
 - Use `discover` to inventory a project, `init --dry-run` to preview `wrongtree.json`, and `doctor` to check setup.

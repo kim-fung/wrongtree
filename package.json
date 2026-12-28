@@ -32,12 +32,12 @@
     "docs/onboarding.md",
     "docs/python.md",
     "docs/receipts.md",
+    "docs/reference.md",
     "docs/typescript.md",
     "docs/watch.md",
     "integrations",
     "examples/checkout",
     "assets/logo.svg",
-    "assets/mascot.svg",
     "assets/demo.svg",
     "CONTRIBUTING.md"
   ],

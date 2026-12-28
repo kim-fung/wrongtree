@@ -1,12 +1,14 @@
 // Optional contributor check; use an existing local Playwright installation.
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const cli = fileURLToPath(new URL('../dist/cli.js', import.meta.url));
 const pageURL = new URL('../site/index.html', import.meta.url).href;
+execFileSync(process.execPath,[fileURLToPath(new URL('brand/render.mjs',import.meta.url)),'--check']);
 const controls = ['misrouted', 'correct', 'missing'].map(scenario => {
   const run = spawnSync(process.execPath,[cli,'demo',scenario,'--json'],{encoding:'utf8',timeout:30000});
   assert.ifError(run.error);
@@ -20,6 +22,27 @@ const controls = ['misrouted', 'correct', 'missing'].map(scenario => {
 const browser = await chromium.launch({channel:process.env.PLAYWRIGHT_CHANNEL || undefined});
 try {
   const errors = [];
+  const readme=readFileSync(new URL('../README.md',import.meta.url),'utf8');
+  const picture=readme.match(/<picture>[\s\S]*?<\/picture>/)?.[0];
+  assert(picture,'Missing README animation');
+  for (const reducedMotion of ['no-preference','reduce']) {
+    const page=await browser.newPage({viewport:{width:800,height:400},offline:true,reducedMotion});
+    await page.goto(new URL('../site/index.html',import.meta.url).href);
+    await page.setContent(`<base href="../"><body style="margin:0">${picture}</body>`);
+    await page.evaluate(()=>document.images[0].decode());
+    const src=await page.evaluate(()=>document.images[0].currentSrc);
+    assert(src.endsWith(reducedMotion==='reduce'?'demo.svg':'demo.svg#play'));
+    const before=await page.screenshot();
+    await page.evaluate(()=>new Promise(done=>{
+      const begin=performance.now();
+      const tick=now=>now-begin>=3200?done():requestAnimationFrame(tick);
+      requestAnimationFrame(tick);
+    }));
+    const after=await page.screenshot();
+    assert.equal(before.equals(after),reducedMotion==='reduce',`README motion: ${reducedMotion}`);
+    await page.close();
+    console.log(`README: ${reducedMotion} rendered as expected`);
+  }
   for (const width of [320,390,768,1024,1440]) {
     const mobile = width < 768;
     const page = await browser.newPage({viewport:{width,height:900},hasTouch:mobile,
@@ -36,6 +59,8 @@ try {
       assert.equal(await page.locator('#exit').textContent(), String(exitCode));
       assert.equal(await page.locator('#command').textContent(), `node dist/cli.js demo ${scenario}`);
       assert.equal(await page.locator('#signal').getAttribute('d'),await page.locator(`.route.${scenario}`).getAttribute('d'));
+      assert.equal(await page.locator('.endpoint.active').count(),scenario==='missing'?0:1);
+      if(scenario!=='missing') assert.equal(await page.locator(`.endpoint.active.${scenario}`).count(),1);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth),width);
       if (mobile) assert.equal(await page.evaluate(() => document.getAnimations().length),0);
     }
@@ -46,6 +71,14 @@ try {
     assert.equal(await page.locator('.flag').evaluate(el => el.getClientRects().length),1);
     await page.keyboard.press('Tab');
     assert.equal(await page.evaluate(() => document.activeElement.id),'copy');
+    await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:{writeText:async()=>{throw Error('Denied')}}}));
+    await page.keyboard.press('Enter');
+    assert.equal(await page.locator('#copy').textContent(),'Copy manually');
+    assert.equal(await page.evaluate(()=>getSelection().toString()),'node dist/cli.js demo missing');
+    await page.evaluate(()=>navigator.clipboard.writeText=async text=>{window.copied=text});
+    await page.locator('#copy').click();
+    assert.equal(await page.evaluate(()=>window.copied),'node dist/cli.js demo missing');
+    assert.equal(await page.locator('#copy').textContent(),'Copied');
     await page.close();
     console.log(`${width}px: all three paths, verdicts, commands and exit codes agree with the CLI`);
   }

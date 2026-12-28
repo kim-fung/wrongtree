@@ -69,7 +69,7 @@ The result should be absent or different before the click. WrongTree uses `data-
 
 ### API
 
-Return the [identity marker](../README.md#inspect-an-already-running-application) with a stable instance ID and an explicit `requests` list, even when empty. The checkout response needs `X-WrongTree-Build` and a fresh `X-WrongTree-Request-Id`. Record the same non-secret ID in the marker when the work completes. The browser's origin must be allowed by the API. With the [Express adapter](adapters.md), a local development handler can use:
+Return the [identity marker](reference.md#inspect-an-already-running-application) with a stable instance ID and an explicit `requests` list, even when empty. The checkout response needs `X-WrongTree-Build` and a fresh `X-WrongTree-Request-Id`. Record the same non-secret ID in the marker when the work completes. The browser's origin must be allowed by the API. With the [Express adapter](adapters.md), a local development handler can use:
 
 ```js
 import { randomUUID } from 'node:crypto';

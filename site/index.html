@@ -2,75 +2,77 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>WrongTree — Did your tests hit the right code?</title>
-  <meta name="description" content="Follow a passing Node.js checkout test to the Git worktree that actually handled it.">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WrongTree · Did your tests hit the right code?</title>
+  <meta name="description" content="Follow a passing checkout test to the Git worktree that answered its request.">
   <link rel="icon" href="../assets/logo.svg">
   <link rel="stylesheet" href="style.css">
   <script defer src="routes.js"></script>
 </head>
 <body>
-  <header>
-    <a class="brand" href="#top"><img src="../assets/logo.svg" width="42" height="42" alt="">WrongTree</a>
-    <nav aria-label="Guide"><a href="#setup">Quick start</a><a href="#agents">For agents</a></nav>
-  </header>
   <main id="top">
-    <section class="hero" aria-labelledby="title">
-      <div class="intro">
-        <h1 id="title">Your tests passed.<br><em>Did they hit the right code?</em></h1>
-        <p>Two Git worktrees. Two healthy APIs. WrongTree follows your local Node.js test to the service that actually answered.</p>
-        <div class="guide"><img src="../assets/mascot.svg" alt="WrongTree’s detective dog" width="140" height="131"><p>Switch the route.<br>Watch what stays green.</p></div>
-      </div>
-      <div class="panel" id="map" data-route="misrouted">
-        <h2>Follow the request</h2>
-        <fieldset>
-          <legend class="sr">Choose an illustrated checkout route</legend>
-          <label><input type="radio" name="route" value="correct"><span>Correct</span></label>
-          <label><input type="radio" name="route" value="misrouted" checked><span>Misrouted</span></label>
-          <label><input type="radio" name="route" value="missing"><span>Missing evidence</span></label>
-        </fieldset>
-        <svg viewBox="0 0 500 211" class="network" aria-hidden="true">
-          <defs><pattern id="dot" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="8" cy="8" r="1" fill="#487065"/></pattern></defs>
-          <rect width="500" height="211" fill="url(#dot)"/>
-          <g fill="none" stroke-linecap="round" stroke-width="4">
-            <path class="route correct" d="M132 104H200C251 104 218 48 275 48H353"/>
-            <path class="route misrouted" d="M132 104H200C251 104 218 162 275 162H353"/>
-            <path class="route missing" d="M132 104H284"/>
-            <path id="signal" pathLength="1" d="M132 104H200C251 104 218 162 275 162H353"/>
-          </g>
-          <g stroke-width="2" fill="#123e34">
-            <rect x="7" y="67" width="136" height="74" rx="14" stroke="#a3e4b4"/>
-            <rect class="correct node" x="346" y="11" width="146" height="74" rx="14"/>
-            <rect class="misrouted node" x="346" y="125" width="146" height="74" rx="14"/>
-          </g>
-          <g text-anchor="middle" fill="#fff7df">
-            <text x="75" y="96">Web</text><text class="mono" x="75" y="123">feature</text>
-            <text x="419" y="40">API</text><text class="mono" x="419" y="67">feature</text>
-            <text x="419" y="153">API</text><text class="mono" x="419" y="181">main</text>
-            <g class="question"><circle cx="284" cy="104" r="17" fill="#ffc66d"/><text x="284" y="111" fill="#113b33">?</text></g>
-          </g>
-        </svg>
-        <div aria-live="polite" aria-atomic="true">
-          <div class="results"><span>Price 80 <strong>PASS</strong></span><span>API <strong id="status">DIFFERENT</strong></span></div>
-          <p id="reason">The web service expected the feature API. The main worktree answered with the same price.</p>
+    <div class="horizon">
+      <img class="forest" src="../assets/forest.jpg" alt="" width="1968" height="656">
+      <header class="wrap">
+        <a class="brand" href="#top"><img src="../assets/logo.svg" alt="" width="42" height="42">WrongTree</a>
+        <nav aria-label="Guide"><a href="#setup">Quick start</a><a href="#agents">For agents</a></nav>
+      </header>
+      <section class="intro wrap" aria-labelledby="title">
+        <h1 id="title">Your tests passed.<br>Did they hit the<br><em>right code?</em></h1>
+        <p>Follow a local HTTP request to the Git worktree that actually answered it.</p>
+      </section>
+    </div>
+    <section id="map" data-route="misrouted" aria-labelledby="illustration">
+      <div class="wrap">
+        <div class="controls">
+          <h2 id="illustration">One test, three routes</h2>
+          <fieldset>
+            <legend class="sr">Choose an illustrated checkout route</legend>
+            <label><input type="radio" name="route" value="correct"><span>Correct</span></label>
+            <label><input type="radio" name="route" value="misrouted" checked><span>Misrouted</span></label>
+            <label><input type="radio" name="route" value="missing"><span>Missing evidence</span></label>
+          </fieldset>
         </div>
-        <div class="command"><code id="command">node dist/cli.js demo misrouted</code><button id="copy" type="button" aria-live="polite">Copy</button></div>
-        <p class="caption">Illustrated example · Run from the built checkout · Exit <span id="exit">20</span></p>
-        <noscript>This static example shows a misroute. Enable JavaScript to switch routes.</noscript>
+        <div class="evidence">
+          <svg class="network" viewBox="0 0 520 178" aria-hidden="true">
+            <g fill="none" stroke-linecap="round">
+              <path class="route correct" d="M67 89H178C240 89 219 42 287 42H345"/>
+              <path class="route misrouted" d="M67 89H178C240 89 219 136 287 136H345"/>
+              <path class="route missing" d="M67 89H220"/>
+              <path id="signal" pathLength="1" d="M67 89H178C240 89 219 136 287 136H345"/>
+            </g>
+            <circle class="start" cx="67" cy="89" r="9"/>
+            <g class="endpoint correct" transform="translate(345 42)"><circle r="9"/><circle r="16"/><circle r="23"/></g>
+            <g class="endpoint misrouted active" transform="translate(345 136)"><circle r="9"/><circle r="16"/><circle r="23"/></g>
+            <g text-anchor="middle"><text x="67" y="55">Web</text><text class="mono" x="67" y="135">feature</text></g>
+            <text x="388" y="33">API</text><text class="mono correct" x="388" y="63">feature</text>
+            <text x="388" y="127">API</text><text class="mono misrouted" x="388" y="157">main</text>
+            <g class="question"><circle cx="220" cy="89" r="19"/><text x="220" y="97" text-anchor="middle">?</text></g>
+          </svg>
+          <div class="summary" aria-live="polite" aria-atomic="true">
+            <div class="results"><span>Price 80<strong>PASS</strong></span><span>Runtime<strong id="status">DIFFERENT</strong></span><span>Exit<strong id="exit">20</strong></span></div>
+            <p id="reason">The main API returned the right price. The test expected the API from feature.</p>
+          </div>
+        </div>
+        <div class="replay">
+          <p>Illustration only. Run this command in your built checkout.</p>
+          <div class="command"><code id="command">node dist/cli.js demo misrouted</code><button id="copy" type="button" aria-live="polite">Copy</button></div>
+        </div>
+        <noscript>This illustration shows a misroute. Enable JavaScript to switch routes and copy the command.</noscript>
       </div>
     </section>
-    <section class="setup" id="setup">
-      <div><h2>Try it in your terminal</h2><p>From a trusted WrongTree checkout with Node.js 22.14+, npm and Git 2.28+, run the three controls locally. The CLI starts temporary services and removes them afterwards.</p></div>
+    <section class="setup wrap" id="setup">
+      <div><h2>Try it in your terminal</h2><p>From the WrongTree source checkout, use Node.js 22.14+, npm and Git 2.28+. The demo creates two worktrees at the same commit, starts local services and cleans up afterward.</p></div>
       <pre><code>npm ci
 npm run demo</code></pre>
     </section>
-    <section class="setup" id="agents">
-      <div><h2>Give your agent evidence</h2><p>After the demo, try this named check. Leave ports 18471 and 18472 free. Look for <b>PASS</b>, <b>MATCH</b> and <b>STABLE</b>. A match covers observed requests and entry worktrees only.</p><a href="../docs/agents.md">Read the agent walkthrough</a></div>
+    <section class="setup wrap" id="agents">
+      <div><h2>Give your agent evidence</h2><p>After the demo, free ports 18471 and 18472 and review the example. Look for <b>PASS</b>, <b>MATCH</b> and <b>STABLE</b>. A match covers the requests and service modules WrongTree observed.</p><a href="../docs/agents.md">Read the agent walkthrough ↗</a></div>
       <pre><code>cd examples/checkout
 node ../../dist/cli.js doctor checkout
-node ../../dist/cli.js run checkout <span class="flag">--json</span></code></pre>
+node ../../dist/cli.js run checkout <span class="flag">--agent</span></code></pre>
     </section>
   </main>
-  <footer><span>WrongTree</span><a href="../LICENSE">MIT code</a><a href="../assets/fonts/OFL.txt">Bricolage Grotesque (OFL 1.1)</a></footer>
+  <footer class="wrap"><span>WrongTree</span><a href="../LICENSE">MIT license</a><a href="../assets/fonts/OFL.txt">Bricolage Grotesque · OFL 1.1</a></footer>
 </body>
 </html>

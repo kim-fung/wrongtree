@@ -1,7 +1,7 @@
 const routes = {
-  correct: ['MATCH', 0, 'The feature web service reached the feature API. Both handled the same request in the intended worktree.'],
-  misrouted: ['DIFFERENT', 20, 'The web service expected the feature API. The main worktree answered with the same price.'],
-  missing: ['UNKNOWN', 22, 'The price came back, but the API observer was off. The web service alone cannot tell you which API answered.'],
+  correct: ['MATCH', 0, 'The web service and API both handled this request from the feature worktree.'],
+  misrouted: ['DIFFERENT', 20, 'The main API returned the right price. The test expected the API from feature.'],
+  missing: ['UNKNOWN', 22, 'The price came back, but the API observer was off. We can’t tell which API answered.'],
 };
 const panel = document.querySelector('#map');
 const command = document.querySelector('#command');
@@ -9,7 +9,8 @@ const copy = document.querySelector('#copy');
 const signal = document.querySelector('#signal');
 let reset;
 
-function select(route, animate = true) {
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+function select(route, animate = true, first = false) {
   const [status, exit, reason] = routes[route];
   panel.dataset.route = route;
   document.querySelector('#status').textContent = status;
@@ -19,12 +20,16 @@ function select(route, animate = true) {
   copy.textContent = 'Copy';
   signal.setAttribute('d', panel.querySelector(`.route.${route}`).getAttribute('d'));
   for (const animation of signal.getAnimations()) animation.cancel();
-  if (animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    signal.animate([{strokeDashoffset: 1}, {strokeDashoffset: 0}], {duration: 580, easing:'cubic-bezier(.2,.7,.2,1)'});
+  for (const end of panel.querySelectorAll('.endpoint')) end.classList.toggle('active', end.classList.contains(route));
+  if (animate && !reduced.matches) {
+    signal.animate([{strokeDashoffset: 1}, {strokeDashoffset: 0}], {
+      duration:first ? 1350 : 450, delay:first ? 780 : 0, fill:'backwards', easing:'cubic-bezier(.45,0,.27,1)'
+    });
   }
 }
+reduced.addEventListener('change', () => { if (reduced.matches) for (const animation of signal.getAnimations()) animation.cancel(); });
 panel.addEventListener('change', event => select(event.target.value, !event.target.matches(':focus-visible')));
-select(panel.querySelector(':checked').value);
+select(panel.querySelector(':checked').value, true, true);
 copy.addEventListener('click', async () => {
   const text = command.textContent;
   try {

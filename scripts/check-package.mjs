@@ -222,7 +222,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.ar
   const guides = manifest.files.filter(file => file.startsWith('docs/'));
   assert(guides.includes('docs/onboarding.md') && guides.every(file => /^docs\/[a-z-]+\.md$/.test(file)));
   const expected = ['package.json', 'README.md', 'LICENSE', ...guides,
-    'assets/logo.svg', 'assets/mascot.svg', 'assets/demo.svg', 'CONTRIBUTING.md',
+    'assets/logo.svg', 'assets/demo.svg', 'CONTRIBUTING.md',
     ...['dist', 'integrations', 'examples/checkout'].flatMap(folder =>
       walk(join(root, folder)).map(file => `${folder}/${file}`)),
   ].sort();
