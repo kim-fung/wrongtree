@@ -262,6 +262,16 @@ export function candidateRevision(directory, source, strict) {
     '.gitattributes', '.gitignore', '.github/workflows', 'scripts', 'test',
     ...source.files.filter(name => !name.startsWith('!')),
     ':(exclude)scripts/sandbox', ':(exclude)scripts/survey'];
+  if (strict) {
+    // Status can omit modified files marked assume-unchanged or skip-worktree.
+    // As in the runtime revision check, require ordinary stage-zero entries.
+    const index = git('ls-files', '-v', '--stage', '-z', '--', ...inputs);
+    for (const entry of index.split('\0')) {
+      if (!entry) continue;
+      assert(/^H (?:100644|100755) [a-f0-9]+ 0\t/.test(entry),
+        `Cannot verify index entry: ${entry.slice(entry.indexOf('\t') + 1)}`);
+    }
+  }
   const changed = git('status', '--porcelain=v1', '--no-renames', '--untracked-files=all', '--', ...inputs)
     .split('\n').filter(Boolean);
   if (strict) {

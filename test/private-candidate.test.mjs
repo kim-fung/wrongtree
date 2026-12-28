@@ -71,6 +71,19 @@ test('strict JSON fails before building when HEAD is absent or inputs are dirty'
   fails(/clean inputs.*package-lock\.json/);
 });
 
+for (const flag of ['assume-unchanged','skip-worktree']) {
+  test(`strict revision refuses files hidden by ${flag}`, t => {
+    const { cwd, git, write, source } = checkout(t);
+    write('src/app.ts', 'original\n');
+    git('add', '--', 'package.json', 'src/app.ts', 'scripts/private-candidate.mjs');
+    git('commit', '-qm', 'fixture');
+    git('update-index', `--${flag}`, '--', 'src/app.ts');
+    write('src/app.ts', 'hidden edit\n');
+    assert.equal(git('status', '--porcelain', '--', 'src/app.ts').trim(), '');
+    assert.throws(() => candidateRevision(cwd, source, true), /index.*src\/app\.ts/);
+  });
+}
+
 test('strict revision covers staged, unstaged, untracked and ignored public inputs only', t => {
   const { cwd, git, write, source } = checkout(t);
   const paths = ['src/app.ts', 'package-lock.json', 'tsconfig.json', 'README.md', 'LICENSE', 'docs/public.md',
