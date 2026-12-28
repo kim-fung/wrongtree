@@ -37,6 +37,26 @@ tmp.cleanup()
   });
 }
 
+check('managed WSGI reaches readiness with numeric loopback metadata and no reverse DNS', `
+import serve, socket, sys
+from wsgiref.simple_server import WSGIServer
+entry = root / 'api.py'
+entry.write_text('def app(environ, respond): return []', encoding='utf8')
+os.environ.update(WRONGTREE_ENTRY=str(entry), WRONGTREE_ROOT=str(root), WRONGTREE_PORT='0')
+sys.argv = ['serve.py', 'wsgi', 'app', sys.executable, '']
+def denied(*args):
+    raise AssertionError('unexpected reverse DNS')
+def check_ready(server):
+    assert (root / 'api.ready').is_file()
+    host, port = server.socket.getsockname()
+    assert server.base_environ['SERVER_NAME'] == host == '127.0.0.1'
+    assert port > 0 and server.base_environ['SERVER_PORT'] == str(port)
+socket.getfqdn = socket.gethostbyaddr = denied
+WSGIServer.serve_forever = check_ready
+serve.main()
+assert (root / 'api.ready').is_file()
+`);
+
 check('Python WSGI hides reserved headers and records only completed responses on the configured port', `
 events = []
 def start(status, headers): return events.append

@@ -5,6 +5,21 @@ from pathlib import Path
 import sys
 
 
+def _wsgi_server_factory():
+    from functools import partial
+    from socketserver import TCPServer
+    from wsgiref.simple_server import WSGIServer, make_server
+
+    class LoopbackServer(WSGIServer):
+        def server_bind(self):
+            # HTTPServer resolves the host before listening. Our address is fixed.
+            TCPServer.server_bind(self)
+            self.server_name, self.server_port = self.server_address
+            self.setup_environ()
+
+    return partial(make_server, '127.0.0.1', server_class=LoopbackServer)
+
+
 def main():
     if sys.version_info < (3, 10) or sys.implementation.name != 'cpython':
         raise RuntimeError('Use CPython 3.10 or newer')
@@ -23,7 +38,7 @@ def main():
     if kind == 'asgi':
         import uvicorn
     else:
-        from wsgiref.simple_server import make_server
+        make_server = _wsgi_server_factory()
     port = int(os.environ['WRONGTREE_PORT'])
     service = os.environ['WRONGTREE_SERVICE']
     work = Path(os.environ['WRONGTREE_DIR'])
@@ -51,7 +66,7 @@ def main():
                                 access_log=False, log_level='warning', loop='asyncio')
         Server(config).run()
     else:
-        with make_server('127.0.0.1', port, wrongtree.wsgi(app)) as server:
+        with make_server(port, wrongtree.wsgi(app)) as server:
             ready.touch(exist_ok=False)
             server.serve_forever()
 

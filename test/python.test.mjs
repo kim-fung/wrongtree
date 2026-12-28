@@ -146,12 +146,13 @@ test('an independently started WSGI marker supports read-only request comparison
   save();git('add','.');git('commit','-qm','marker');settleFixture(cwd);
   const child=spawn(python,['-I','-B','-c',`import sys, subprocess, threading
 sys.path.insert(0,sys.argv[1])
-from wsgiref.simple_server import make_server
+from serve import _wsgi_server_factory
 from wrongtree import identity_wsgi
 revision = subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
 app = identity_wsgi(None,service='api',build='orders-1',revision=revision)
 app.report('private-request')
-with make_server('127.0.0.1',${api},app) as server:
+make_server = _wsgi_server_factory()
+with make_server(${api},app) as server:
     threading.Thread(target=server.serve_forever,daemon=True).start()
     print('ready',flush=True)
     sys.stdin.readline()
