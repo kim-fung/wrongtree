@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 410" width="1000" height="410" role="img" aria-labelledby="title desc">
+  <title id="title">A coding agent checks before it claims success</title>
+  <desc id="desc">The agent says the tests pass. WrongTree reports runtime DIFFERENT, claim NONE and exit 20. The agent then says the change is not verified because the API ran from main.</desc>
+  <style>
+    /* THEME */
+    .say{font-size:32px;letter-spacing:-.5px;fill:var(--text)}
+    .who{font-size:23px;fill:var(--muted)}
+    @media(prefers-reduced-motion:no-preference){#play{--one:one;--two:two;--three:three;--open:open}}
+    #play:target{--one:one;--two:two;--three:three;--open:open}
+    #play *{animation-duration:10s;animation-iteration-count:infinite}
+    .one{animation-name:var(--one,none)}.two{animation-name:var(--two,none)}.three{animation-name:var(--three,none)}
+    .leaf{animation-name:var(--open,none);transform-origin:63px 56px}
+    @keyframes one{0%{opacity:0;transform:translateY(10px)}4%,96%{opacity:1;transform:none}99%,100%{opacity:0;transform:none}}
+    @keyframes two{0%,18%{opacity:0;transform:translateY(10px)}22%,96%{opacity:1;transform:none}99%,100%{opacity:0;transform:none}}
+    @keyframes open{0%,24%{transform:scale(0)}30%,100%{transform:none}}
+    @keyframes three{0%,44%{opacity:0;transform:translateY(10px)}48%,96%{opacity:1;transform:none}99%,100%{opacity:0;transform:none}}
+  </style>
+  <g id="play">
+    <g class="one"><rect width="420" height="116" rx="32" style="fill:var(--bubble)"/><text class="who" x="36" y="44">Coding agent</text><text class="say" x="36" y="86">Tests pass. All done!</text></g>
+    <g class="two"><rect x="380" y="138" width="620" height="134" rx="32" style="fill:var(--bg)"/>
+      <g transform="translate(414 158) scale(.8)"><path class="stem" d="M60 116V58"/><path class="green" d="M57 78C57 44 36 28 4 28C4 60 24 78 57 78Z"/><path class="odd leaf" d="M63 56C63 24 84 6 116 6C116 38 96 56 63 56Z"/></g>
+      <text class="mono" x="546" y="196" font-size="30">Runtime <tspan class="warn" font-weight="600">DIFFERENT</tspan></text><text class="mono muted" x="546" y="238" font-size="25">claim NONE · exit 20</text></g>
+    <g class="three"><rect y="294" width="640" height="116" rx="32" style="fill:var(--bubble)"/><text class="who" x="36" y="338">Coding agent</text><text class="say" x="36" y="380">Not verified yet. The API ran from main.</text></g>
+  </g>
+</svg>

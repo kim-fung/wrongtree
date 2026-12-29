@@ -44,7 +44,7 @@ function checkBuild() {
 function checkLinks(installed, files) {
   for (const file of files.filter(name => name === 'README.md' || /^docs\/.*\.md$/.test(name))) {
     const text = readFileSync(join(installed, file), 'utf8').replace(/^```[\s\S]*?^```/gm, '');
-    for (const match of text.matchAll(/\]\(\s*<?([^)\s>]+)|(?:src|href)="([^"]+)"/g)) {
+    for (const match of text.matchAll(/\]\(\s*<?([^)\s>]+)|(?:src|srcset|href)="([^"]+)"/g)) {
       const link = match[1] ?? match[2];
       if (/^(?:[a-z][a-z\d+.-]*:|#|\/\/)/i.test(link)) continue;
       const target = posix.normalize(posix.join(posix.dirname(file), decodeURIComponent(link.split(/[?#]/)[0])))
@@ -222,7 +222,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.ar
   const guides = manifest.files.filter(file => file.startsWith('docs/'));
   assert(guides.includes('docs/onboarding.md') && guides.every(file => /^docs\/[a-z-]+\.md$/.test(file)));
   const expected = ['package.json', 'README.md', 'LICENSE', ...guides,
-    'assets/logo.svg', 'assets/demo.svg', 'CONTRIBUTING.md',
+    ...['demo','demo-dark','terminal','verdicts','verdicts-dark','setup','setup-dark','agents','agents-dark']
+      .map(name => `assets/${name}.svg`), 'CONTRIBUTING.md',
     ...['dist', 'integrations', 'examples/checkout'].flatMap(folder =>
       walk(join(root, folder)).map(file => `${folder}/${file}`)),
   ].sort();

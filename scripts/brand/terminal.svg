@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 440" width="1000" height="440" role="img" aria-labelledby="title desc">
+  <title id="title">Shortened output from npm run demo</title>
+  <desc id="desc">correct: price PASS, runtime MATCH. misrouted: price PASS, runtime DIFFERENT. missing: price PASS, runtime UNKNOWN. All three price tests passed. Only the first route matched.</desc>
+  <style>
+    /* THEME */
+    .mono{font-size:28px;white-space:pre}
+    @media(prefers-reduced-motion:no-preference){#play{--type:type;--caret:caret;--one:one;--two:two;--three:three;--end:end}}
+    #play:target{--type:type;--caret:caret;--one:one;--two:two;--three:three;--end:end}
+    #play *{animation-duration:11s;animation-iteration-count:infinite}
+    .cover{transform:translateX(240px);animation-name:var(--type,none);animation-timing-function:steps(12,end)}
+    .caret{animation-name:var(--caret,none);animation-timing-function:step-end}
+    .one{animation-name:var(--one,none)}.two{animation-name:var(--two,none)}.three{animation-name:var(--three,none)}
+    .end{animation-name:var(--end,none)}
+    @keyframes type{0%,4%{transform:none}15%,100%{transform:translateX(202px)}}
+    @keyframes caret{0%{opacity:1}18%,100%{opacity:0}}
+    @keyframes one{0%,21%{opacity:0;transform:translateY(8px)}24%,96%{opacity:1;transform:none}99%,100%{opacity:0;transform:none}}
+    @keyframes two{0%,31%{opacity:0;transform:translateY(8px)}34%,96%{opacity:1;transform:none}99%,100%{opacity:0;transform:none}}
+    @keyframes three{0%,41%{opacity:0;transform:translateY(8px)}44%,96%{opacity:1;transform:none}99%,100%{opacity:0;transform:none}}
+    @keyframes end{0%,53%{opacity:0;transform:translateY(8px)}57%,96%{opacity:1;transform:none}99%,100%{opacity:0;transform:none}}
+  </style>
+  <defs>
+    <clipPath id="command"><rect x="92" y="78" width="240" height="46"/></clipPath>
+  </defs>
+  <g id="play">
+    <rect width="1000" height="440" rx="36" style="fill:var(--bg)"/>
+    <g style="fill:var(--line)"><circle cx="66" cy="46" r="8"/><circle cx="92" cy="46" r="8"/><circle cx="118" cy="46" r="8"/></g>
+    <text class="mono muted" x="58" y="112">$</text><text class="mono" x="94" y="112">npm run demo</text>
+    <g clip-path="url(#command)"><g class="cover"><rect x="92" y="78" width="240" height="46" style="fill:var(--bg)"/><rect class="caret green" x="96" y="87" width="14" height="32" opacity="0"/></g></g>
+    <g class="one"><text class="mono" x="58" y="182">correct</text><text class="mono muted" x="300" y="182">price <tspan style="fill:var(--ink)">PASS</tspan></text><text class="mono muted" x="540" y="182">runtime <tspan style="fill:var(--ink)">MATCH</tspan></text>
+      <g transform="translate(872 146) scale(.42)"><path class="stem" d="M60 116V58"/><path class="green" d="M57 78C57 44 36 28 4 28C4 60 24 78 57 78Z"/><path class="green" d="M63 56C63 24 84 6 116 6C116 38 96 56 63 56Z"/></g></g>
+    <g class="two"><text class="mono" x="58" y="244">misrouted</text><text class="mono muted" x="300" y="244">price <tspan style="fill:var(--ink)">PASS</tspan></text><text class="mono muted" x="540" y="244">runtime <tspan class="warn">DIFFERENT</tspan></text>
+      <g transform="translate(872 208) scale(.42)"><path class="stem" d="M60 116V58"/><path class="green" d="M57 78C57 44 36 28 4 28C4 60 24 78 57 78Z"/><path class="odd" d="M63 56C63 24 84 6 116 6C116 38 96 56 63 56Z"/></g></g>
+    <g class="three"><text class="mono" x="58" y="306">missing</text><text class="mono muted" x="300" y="306">price <tspan style="fill:var(--ink)">PASS</tspan></text><text class="mono muted" x="540" y="306">runtime <tspan class="amber">UNKNOWN</tspan></text>
+      <g transform="translate(872 270) scale(.42)"><path class="stem" d="M60 116V58"/><path class="green" d="M57 78C57 44 36 28 4 28C4 60 24 78 57 78Z"/><path d="M66 53C67 28 85 11 112 10C111 36 93 52 66 53Z" fill="none" style="stroke:var(--amber)" stroke-width="8" stroke-dasharray="13 9"/></g></g>
+    <text class="end" x="58" y="388" font-size="32" font-weight="600" letter-spacing="-.6">All three price tests passed. Only the first route matched.</text>
+  </g>
+</svg>

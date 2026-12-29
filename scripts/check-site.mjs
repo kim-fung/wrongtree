@@ -23,25 +23,28 @@ const browser = await chromium.launch({channel:process.env.PLAYWRIGHT_CHANNEL ||
 try {
   const errors = [];
   const readme=readFileSync(new URL('../README.md',import.meta.url),'utf8');
-  const picture=readme.match(/<picture>[\s\S]*?<\/picture>/)?.[0];
-  assert(picture,'Missing README animation');
-  for (const reducedMotion of ['no-preference','reduce']) {
-    const page=await browser.newPage({viewport:{width:800,height:400},offline:true,reducedMotion});
+  const pictures=readme.match(/<picture>[\s\S]*?<\/picture>/g);
+  assert(pictures,'Missing README illustrations');
+  for (const colorScheme of ['light','dark']) for (const reducedMotion of ['no-preference','reduce']) {
+    const page=await browser.newPage({viewport:{width:800,height:460},offline:true,reducedMotion,colorScheme});
     await page.goto(new URL('../site/index.html',import.meta.url).href);
-    await page.setContent(`<base href="../"><body style="margin:0">${picture}</body>`);
-    await page.evaluate(()=>document.images[0].decode());
-    const src=await page.evaluate(()=>document.images[0].currentSrc);
-    assert(src.endsWith(reducedMotion==='reduce'?'demo.svg':'demo.svg#play'));
-    const before=await page.screenshot();
-    await page.evaluate(()=>new Promise(done=>{
-      const begin=performance.now();
-      const tick=now=>now-begin>=3200?done():requestAnimationFrame(tick);
-      requestAnimationFrame(tick);
-    }));
-    const after=await page.screenshot();
-    assert.equal(before.equals(after),reducedMotion==='reduce',`README motion: ${reducedMotion}`);
+    for (const picture of pictures) {
+      await page.setContent(`<base href="../"><body style="margin:0">${picture}</body>`);
+      const src=await page.evaluate(async()=>{await document.images[0].decode();return document.images[0].currentSrc;});
+      const animated=reducedMotion==='no-preference' && picture.includes('#play');
+      const dark=colorScheme==='dark' && picture.includes('-dark.svg');
+      assert.equal(src.endsWith('#play'),animated,src);
+      assert.equal(/-dark\.svg/.test(src),dark,src);
+      const before=await page.screenshot();
+      await page.evaluate(()=>new Promise(done=>{
+        const begin=performance.now();
+        const tick=now=>now-begin>=3200?done():requestAnimationFrame(tick);
+        requestAnimationFrame(tick);
+      }));
+      assert.equal(before.equals(await page.screenshot()),!animated,`README motion: ${src}`);
+    }
     await page.close();
-    console.log(`README: ${reducedMotion} rendered as expected`);
+    console.log(`README: ${pictures.length} illustrations correct with ${colorScheme}, ${reducedMotion}`);
   }
   for (const width of [320,390,768,1024,1440]) {
     const mobile = width < 768;

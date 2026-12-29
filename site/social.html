@@ -4,20 +4,16 @@
 <title>WrongTree · Social preview</title>
 <link rel="stylesheet" href="style.css">
 <style>
-  body{width:1280px;height:640px;background:#ebefdf;position:relative;overflow:hidden}
-  .forest{animation:none;object-position:85% 50%}
-  .horizon{padding:80px;height:100%}
-  .horizon::before{background:linear-gradient(90deg,#edefdf 0%,#edefdfeb 24%,#edefdf00 63%)}
-  .brand{font-size:49px;justify-content:flex-start;gap:10px}
-  h1{font-size:85px;margin:56px 0 32px}
-  p{font:24px var(--mono);letter-spacing:-.03em}
+  body{width:1280px;height:640px;overflow:hidden}
+  .horizon{padding:84px;height:100%;display:grid;align-items:center;grid-template-columns:1.55fr 1fr}
+  .sprout.hero{width:100%}
+  h1{font-size:120px;font-weight:700;letter-spacing:-.055em;margin-bottom:40px}
+  p{font-size:46px;line-height:1.18;letter-spacing:-.035em}
 </style>
 <body>
   <main class="horizon">
-    <img class="forest" src="../assets/forest.jpg" alt="">
-    <div class="brand"><img src="../assets/logo.svg" alt="" width="64" height="64">WrongTree</div>
-    <h1>Your tests passed.<br>Did they hit the<br><em>right code?</em></h1>
-    <p>Trace local requests to their Git worktrees.</p>
+    <div><h1>WrongTree</h1><p>Your tests passed.<br>Did they hit the right code?</p></div>
+    <svg class="sprout hero" viewBox="0 0 120 120" aria-hidden="true"><path class="stem" d="M60 116V58" pathLength="1"/><path class="leaf" d="M57 78C57 44 36 28 4 28C4 60 24 78 57 78Z"/><path class="leaf odd" d="M63 56C63 24 84 6 116 6C116 38 96 56 63 56Z"/></svg>
   </main>
 </body>
 </html>

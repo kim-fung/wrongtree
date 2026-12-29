@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 380" width="1000" height="380" role="img" aria-labelledby="title desc">
+  <title id="title">Three runtime results</title>
+  <desc id="desc">MATCH, exit 0: the expected worktree answered. DIFFERENT, exit 20: another worktree answered. UNKNOWN, exit 22: not enough evidence to tell.</desc>
+  <style>
+    /* THEME */
+    text{text-anchor:middle}
+    .name{font-size:42px;font-weight:700;letter-spacing:-1.4px}
+    .note{font-size:27px;letter-spacing:-.4px;fill:var(--text)}
+    .exit{font-size:24px;fill:var(--muted)}
+  </style>
+  <g>
+    <rect width="320" height="380" rx="32" style="fill:var(--match)"/>
+    <g transform="translate(98 30)"><path class="stem" d="M60 116V58"/><path class="green" d="M57 78C57 44 36 28 4 28C4 60 24 78 57 78Z"/><path class="green" d="M63 56C63 24 84 6 116 6C116 38 96 56 63 56Z"/></g>
+    <text class="name" x="160" y="214">MATCH</text>
+    <text class="note" x="160" y="262">The expected</text><text class="note" x="160" y="294">worktree answered</text>
+    <text class="mono exit" x="160" y="344">exit 0</text>
+  </g>
+  <g transform="translate(340 0)">
+    <rect width="320" height="380" rx="32" style="fill:var(--wrong)"/>
+    <g transform="translate(98 30)"><path class="stem" d="M60 116V58"/><path class="green" d="M57 78C57 44 36 28 4 28C4 60 24 78 57 78Z"/><path class="odd" d="M63 56C63 24 84 6 116 6C116 38 96 56 63 56Z"/></g>
+    <text class="name warn" x="160" y="214">DIFFERENT</text>
+    <text class="note" x="160" y="262">Another</text><text class="note" x="160" y="294">worktree answered</text>
+    <text class="mono exit" x="160" y="344">exit 20</text>
+  </g>
+  <g transform="translate(680 0)">
+    <rect width="320" height="380" rx="32" style="fill:var(--unknown)"/>
+    <g transform="translate(98 30)"><path class="stem" d="M60 116V58"/><path class="green" d="M57 78C57 44 36 28 4 28C4 60 24 78 57 78Z"/><path d="M66 53C67 28 85 10 113 9C112 36 93 52 66 53Z" fill="none" style="stroke:var(--amber)" stroke-width="5" stroke-linecap="round" stroke-dasharray="9 10"/></g>
+    <text class="name amber" x="160" y="214">UNKNOWN</text>
+    <text class="note" x="160" y="262">Not enough</text><text class="note" x="160" y="294">evidence to tell</text>
+    <text class="mono exit" x="160" y="344">exit 22</text>
+  </g>
+</svg>

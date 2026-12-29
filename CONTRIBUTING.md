@@ -25,7 +25,7 @@ Keep changes focused. Add a regression test for behavior changes and update affe
 
 ## Offline walkthrough
 
-The README banner embeds the pine mark and the forest artwork. Edit `scripts/brand/demo.svg` and run `node scripts/brand/render.mjs` after changing the template, logo or `assets/forest.jpg`. Use `node scripts/brand/render.mjs --check` to confirm the committed banner matches. Keep the final result visible with reduced motion.
+The README illustrations are generated for light and dark pages. Edit the templates or colors in `scripts/brand`, then run `node scripts/brand/render.mjs`. Use `node scripts/brand/render.mjs --check` to confirm the committed images match. Keep the final frame complete with reduced motion, and keep terminal text faithful to real output. Changes to `site` or `assets` on `main` update the [walkthrough on GitHub Pages](https://kim-fung.github.io/wrongtree/); preview the published files with `node scripts/build-pages.mjs`.
 
 Open `site/index.html` directly. With a local Playwright installation and Chromium available, `node scripts/check-site.mjs` compares each route against fresh CLI controls at five widths. Set `PLAYWRIGHT_MODULE` to an absolute path to an existing Playwright module and `PLAYWRIGHT_CHANNEL` to `chrome` to use a local Chrome install. The optional check adds no package dependency. After building, `npm run integrations:check` verifies the five client layouts in temporary projects.
 

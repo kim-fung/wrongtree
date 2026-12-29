@@ -1,50 +1,47 @@
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1000 458" width="1000" height="458" role="img" aria-labelledby="title desc">
-  <title id="title">WrongTree — Your tests passed. Did they hit the right code?</title>
-  <desc id="desc">A request from feature reaches main instead of the expected feature API. Price 80 passes, but the runtime is different. Exit 20.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 500" width="1000" height="500" role="img" aria-labelledby="title desc">
+  <title id="title">WrongTree. Your tests passed. Did they hit the right code?</title>
+  <desc id="desc">A request from the feature web service reaches api/main instead of api/feature. The test passes, but the runtime is different. Exit 20.</desc>
   <style>
-    text{font-family:Arial,Helvetica,sans-serif;fill:#112f28}
-    .mono{font-family:Consolas,'Liberation Mono',monospace}
-    .map text{fill:#f1f5e9;font-size:26px}
-    .map .note{font-size:19px;fill:#b4cec0}
-    .map .warm{fill:#ffad79}.map .pass{fill:#c7efa3}
+    /* THEME */
+    .map text{font-size:26px}
     /* Embedded images can inherit a different motion preference from the page.
        The surrounding picture opts in using #play. Standalone views use CSS. */
-    @media(prefers-reduced-motion:no-preference){#play{--reveal:reveal;--draw:draw;--arrive:arrive;--ripple:ripple}}
-    #play:target{--reveal:reveal;--draw:draw;--arrive:arrive;--ripple:ripple}
-    .hills{animation:var(--reveal,none) 1.55s cubic-bezier(.22,.75,.29,1) backwards;transform-origin:75% 40%}
-    .trace{animation:var(--draw,none) 1.48s cubic-bezier(.45,0,.27,1) .8s backwards}
-    .arrival{animation:var(--arrive,none) .5s ease-out 2s backwards}
-    .result{animation:var(--arrive,none) .45s ease-out 2.22s backwards}
-    .ripple{animation:var(--ripple,none) .95s ease-out 2.14s both;transform-origin:413px 151px}
-    @keyframes reveal{from{opacity:.22;transform:translateY(6px) scale(1.05)}}
+    @media(prefers-reduced-motion:no-preference){#play{--draw:draw;--open:open;--arrive:arrive;--ripple:ripple}}
+    #play:target{--draw:draw;--open:open;--arrive:arrive;--ripple:ripple}
+    .grow{animation:var(--draw,none) .6s cubic-bezier(.3,.7,.3,1) .1s backwards}
+    .left{animation:var(--open,none) .7s cubic-bezier(.2,1.3,.4,1) .5s backwards;transform-origin:57px 78px}
+    .right{animation:var(--open,none) .7s cubic-bezier(.2,1.3,.4,1) .85s backwards;transform-origin:63px 56px}
+    .trace{animation:var(--draw,none) 1.3s cubic-bezier(.45,0,.27,1) 1.5s backwards}
+    .arrival{animation:var(--arrive,none) .4s ease-out 2.6s backwards}
+    .result{animation:var(--arrive,none) .45s ease-out 2.85s backwards}
+    .ripple{animation:var(--ripple,none) .9s ease-out 2.7s;transform-origin:405px 184px}
     @keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
-    @keyframes arrive{from{opacity:0;transform:translateY(4px)}}
-    @keyframes ripple{from{opacity:.8;transform:scale(.4)}to{opacity:0;transform:scale(1.7)}}
+    @keyframes open{from{transform:scale(0)}}
+    @keyframes arrive{from{opacity:0;transform:translateY(5px)}}
+    @keyframes ripple{from{opacity:.8;transform:scale(.5)}to{opacity:0;transform:scale(2)}}
   </style>
-  <defs><clipPath id="frame"><rect width="1000" height="458" rx="16"/></clipPath></defs>
-  <g id="play" clip-path="url(#frame)">
-    <rect width="1000" height="458" fill="#e9eedf"/>
-    <image class="hills" y="-26" width="1000" height="334" preserveAspectRatio="xMidYMin slice" xlink:href="FOREST_DATA"/>
-    <g transform="translate(52 48) scale(.84)">PINE_MARK</g>
-    <text x="138" y="114" font-size="75" font-weight="700" letter-spacing="-4.4">WrongTree</text>
-    <text class="mono" x="62" y="166" font-size="23" letter-spacing="-.8">Your tests passed.</text>
-    <text class="mono" x="62" y="197" font-size="23" letter-spacing="-.8">Did they hit the right code?</text>
+  <g id="play">
+    <rect width="1000" height="500" rx="36" style="fill:var(--bg)"/>
+    <g transform="translate(200 42) scale(.92)">
+      <path class="stem grow" d="M60 116V58" pathLength="1" stroke-dasharray="1 1"/>
+      <path class="green left" d="M57 78C57 44 36 28 4 28C4 60 24 78 57 78Z"/>
+      <path class="odd right" d="M63 56C63 24 84 6 116 6C116 38 96 56 63 56Z"/>
+    </g>
+    <text x="326" y="132" font-size="98" font-weight="700" letter-spacing="-5.4">WrongTree</text>
+    <text x="500" y="202" font-size="34" letter-spacing="-.8" text-anchor="middle">Your tests passed. Did they hit the right code?</text>
+    <path d="M64 246H936" style="stroke:var(--line)" stroke-width="1.5"/>
     <g class="map" transform="translate(0 246)">
-      <rect width="1000" height="212" fill="#0a2622"/>
       <g fill="none" stroke-linecap="round">
-        <path d="M114 106H220C283 106 268 60 330 60H413" stroke="#87a79b" stroke-width="2.5" stroke-dasharray="3 9"/>
-        <path d="M114 106H220C283 106 268 151 330 151H413" stroke="#44665e" stroke-width="3"/>
-        <path class="trace" d="M114 106H220C283 106 268 151 330 151H413" pathLength="1" stroke-dasharray="1 1" stroke="#ffad79" stroke-width="4.5"/>
-        <g stroke="#ffad79" class="arrival"><circle cx="413" cy="151" r="16" opacity=".6"/><circle cx="413" cy="151" r="22" opacity=".26"/><circle class="ripple" cx="413" cy="151" r="24" opacity="0"/></g>
-        <path d="M680 34V178" stroke="#436158"/>
+        <path d="M125 126H224C287 126 272 68 334 68H396" style="stroke:var(--ink)" opacity=".55" stroke-width="3" stroke-dasharray="2 10"/>
+        <path class="trace" d="M125 126H224C287 126 272 184 334 184H405" pathLength="1" stroke-dasharray="1 1" style="stroke:var(--leaf)" stroke-width="5"/>
+        <circle class="ripple" cx="405" cy="184" r="16" opacity="0" style="stroke:var(--leaf)" stroke-width="3"/>
       </g>
-      <g stroke-width="3" fill="#0a2622"><circle cx="114" cy="106" r="9" stroke="#c7efa3"/><circle cx="413" cy="60" r="9" stroke="#96b5a9"/><circle cx="413" cy="151" r="9" stroke="#ffad79"/></g>
-      <circle class="arrival" cx="413" cy="151" r="5" fill="#ffad79"/>
-      <g text-anchor="middle"><text class="note" x="114" y="70">Web</text><text class="mono" x="114" y="153">feature</text></g>
-      <text class="note" x="454" y="48">Expected API</text><text class="mono" x="454" y="80">feature</text>
-      <text class="note" x="454" y="137">Actual API</text><text class="mono warm" x="454" y="169">main</text>
-      <text class="note" x="741" y="48">Price 80</text><text class="mono pass" x="741" y="80">PASS</text>
-      <g class="result"><text class="note" x="741" y="137">Runtime · exit 20</text><text class="mono warm" x="741" y="169">DIFFERENT</text></g>
+      <g stroke-width="4" style="fill:var(--bg);stroke:var(--ink)"><circle cx="125" cy="126" r="10"/><circle cx="405" cy="68" r="10" stroke-opacity=".6"/></g>
+      <circle class="arrival odd" cx="405" cy="184" r="12"/>
+      <g class="mono" text-anchor="middle"><text class="mono" x="125" y="94">web</text><text class="mono" x="125" y="173">feature</text></g>
+      <text class="mono" x="440" y="77">api/feature</text><text class="mono warn arrival" x="440" y="193">api/main</text>
+      <text class="mono" x="672" y="77">Test: PASS</text>
+      <g class="result"><text class="mono warn" x="672" y="135">Runtime: DIFFERENT</text><text class="mono" x="672" y="193">Exit 20</text></g>
     </g>
   </g>
 </svg>

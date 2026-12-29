@@ -75,7 +75,8 @@ export function readTar(archive) {
 const guides = ['adapters','agents','benchmarks','browser','compatibility','completion','containers',
   'ecosystems','evidence','extended-evidence','integration-checks','onboarding','python','receipts','reference',
   'typescript','watch'].map(name => `docs/${name}.md`);
-const assets = ['assets/logo.svg','assets/demo.svg','CONTRIBUTING.md'];
+const assets = [...['demo','demo-dark','terminal','verdicts','verdicts-dark','setup','setup-dark','agents','agents-dark']
+  .map(name => `assets/${name}.svg`),'CONTRIBUTING.md'];
 export function checkDistributionFiles(paths) {
   const reviewed = ['package.json','README.md','LICENSE',...guides,...assets,
     'integrations/cursor/wrongtree.mdc','integrations/python/serve.py','integrations/python/wrongtree.py',
