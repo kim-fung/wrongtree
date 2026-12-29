@@ -70,7 +70,7 @@ code{font-family:var(--mono);overflow-wrap:anywhere}
 .command code:before{content:'$ ';color:var(--leaf);user-select:none}
 button{border:1px solid var(--border);color:var(--ink);cursor:pointer;font:600 15px Bricolage,sans-serif;background:transparent;border-radius:10px;min-height:44px;padding:8px 17px}
 button:active{transform:scale(.98)}
-@media(hover:hover) and (pointer:fine){a:hover{text-decoration:underline}label:hover span,button:hover{background:var(--hover)}}
+@media(hover:hover) and (pointer:fine){a:hover{text-decoration:underline}label:hover input:not(:checked)+span,button:hover{background:var(--hover)}}
 .setup{padding-block:62px;border-bottom:1px solid var(--line)}
 .setup>*{min-width:0}.setup p{margin-top:16px;max-width:47ch}.setup a{display:inline-block;margin-top:14px}
 pre{background:var(--panel);padding:23px;font-size:clamp(14px,1.15vw,16px);line-height:1.9;white-space:pre-wrap;border-radius:12px}

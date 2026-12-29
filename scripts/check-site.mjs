@@ -58,6 +58,8 @@ try {
     for (const {scenario,runtime,exitCode} of [...controls,controls[0]]) {
       const label = page.locator(`label:has([value=${scenario}])`);
       if (mobile) await label.tap(); else await label.click();
+      assert.equal(await label.locator('span').evaluate(el => getComputedStyle(el).backgroundColor),
+        await page.locator('h2').first().evaluate(el => getComputedStyle(el).color),'Selected tab stays readable under the pointer');
       assert.equal(await page.locator('#status').textContent(), runtime);
       assert.equal(await page.locator('#exit').textContent(), String(exitCode));
       assert.equal(await page.locator('#command').textContent(), `node dist/cli.js demo ${scenario}`);
