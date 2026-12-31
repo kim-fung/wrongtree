@@ -35,7 +35,7 @@ test('discover named checks from a subdirectory without executing commands or re
 
 test('version agrees with the manifest, help shows the first command', () => {
   const version = JSON.parse(readFileSync('package.json','utf8')).version;
-  assert.equal(invoke('.', '-v').stdout.trim(),`wrongtree ${version}`);
+  assert.equal(invoke('.', '-v').stdout.trim(),`wrongtree ${version} (built from source)`);
   assert.equal(JSON.parse(invoke('.', '--version','--json').stdout).version,version);
   assert.match(invoke('.', '--help').stdout,/wrongtree demo/);
 });

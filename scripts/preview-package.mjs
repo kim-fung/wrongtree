@@ -8,14 +8,14 @@ import { checkInstallation } from './check-package.mjs';
 import { candidateRevision, checkManifest, digest, extract, offlineNpm, pack, readTar, validate } from './private-candidate.mjs';
 
 const root = realpathSync.native(fileURLToPath(new URL('..', import.meta.url)));
-const version = '0.1.1';
+const version = '0.2.0';
 const filename = `wrongtree-${version}.tgz`;
 const repository = 'https://github.com/kim-fung/wrongtree';
 const json = value => JSON.stringify(value, null, 2) + '\n';
 
 export function previewManifest(source) {
   checkManifest(source);
-  assert.match(source.version, /^0\.1\.1-dev\.\d+$/);
+  assert.match(source.version, /^0\.2\.0-dev\.\d+$/);
   const { private: _, scripts, devDependencies, ...metadata } = source;
   assert.deepEqual(Object.keys(metadata).sort(),
     ['bin', 'description', 'engines', 'exports', 'files', 'license', 'name', 'type', 'version'], 'Review changed package metadata');

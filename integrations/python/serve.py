@@ -51,9 +51,10 @@ def main():
     sys.path[:0] = [str(entry.parent), os.getcwd()]
     wt_imports.install()
     module = wt_imports.load_entry('__wrongtree_app__')
-    app = getattr(module, attribute)
+    app = getattr(module, attribute, None)
     if not callable(app):
-        raise TypeError('Expected a callable application')
+        sys.exit(f'{entry.name} has no {kind.upper()} application named {attribute}. '
+                 'Set python.app in wrongtree.json to its name.')
     if kind == 'asgi':
         class Server(uvicorn.Server):
             async def startup(self, sockets=None):

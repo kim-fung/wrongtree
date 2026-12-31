@@ -108,7 +108,7 @@ test('workspace goals preserve ambiguity and treat possible connections as unver
   assert.match(run(['init','--goal','pair','--interactive'],'1\nyes\n'),/Possible:/);
   for (const folder of ['.','apps/web','services/orders','services/payments']) assert(!existsSync(file(folder)));
   const python=goal('tests','--project','services/payments');assert.equal(python.template,'python');
-  run(python.next.slice(1),'\nyes\n');
+  run(python.next.slice(1),'\n\n\n\n\n\nyes\n');
   assert.deepEqual(JSON.parse(readFileSync(file('services/payments'),'utf8')),python.config);
 });
 
@@ -120,7 +120,7 @@ test('unsafe guesses and conflicting flags cannot create a config',t=>{
     ['tests','--goal','tests'],['help','--project','../outside']]) run(['init','--goal',...args],'',2);
   put('package.json',{});put('server.js');
   assert.deepEqual(goal('tests').missing,['candidate']);
-  assert.match(run(['init','--goal','tests','--interactive'],'\n\nyes\n'),/Cancelled/);
+  assert.match(run(['init','--goal','tests','--interactive'],'\n\n\nyes\n'),/Cancelled/);
   assert(!existsSync(file()));
 });
 

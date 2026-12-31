@@ -37,10 +37,10 @@ The demo starts temporary services in two worktrees, runs three checks and clean
 <details>
 <summary>Install the preview without building from source</summary>
 
-Download `wrongtree-0.1.1.tgz` from the [v0.1.1 release](https://github.com/kim-fung/wrongtree/releases) and compare its SHA-256 with `SHA256SUMS`. Then, in an empty folder:
+Download `wrongtree-0.2.0.tgz` from the [v0.2.0 release](https://github.com/kim-fung/wrongtree/releases/tag/v0.2.0) and compare its SHA-256 with `SHA256SUMS`. Then, in an empty folder:
 
 ```sh
-npm install --offline --ignore-scripts --no-audit --no-fund --no-save /path/to/wrongtree-0.1.1.tgz
+npm install --offline --ignore-scripts --no-audit --no-fund --no-save /path/to/wrongtree-0.2.0.tgz
 node ./node_modules/wrongtree/dist/cli.js demo
 ```
 
@@ -72,24 +72,37 @@ WrongTree isn’t added to your PATH, so first give this terminal a shortcut to 
 
 ```sh
 # macOS and Linux
-alias wrongtree='node /path/to/wrongtree/dist/cli.js'
+alias wrongtree='node "/path/to/wrongtree/dist/cli.js"'
 ```
 
 ```powershell
 # Windows PowerShell
-function wrongtree { node C:\path\to\wrongtree\dist\cli.js @args }
+function wrongtree { node "C:\path\to\wrongtree\dist\cli.js" @args }
 ```
 
-Then, in your application’s worktree:
+**1. Set it up.** In your application’s worktree:
 
 ```sh
-wrongtree discover
 wrongtree init --interactive
+```
+
+Tell it which command runs your test, which server the test calls first, and any servers that one calls, such as a web app and its API. You review the setup before it’s saved. Nothing starts yet.
+
+**2. Run it.** Stop any copies of those servers, then:
+
+```sh
 wrongtree doctor
 wrongtree run
 ```
 
-`init` sets up **one** service. If your test goes through more, such as a web app that calls an API, list them all in `wrongtree.json`:
+WrongTree starts each server and gives it its port as `PORT`. Your code still needs to call the ports you chose, using Node’s built-in `fetch` or [the Python helper](docs/python.md).
+
+Look for `PASS`, `MATCH`, `STABLE` and exit `0`. **`run` executes project code with your permissions**, so review the config first. [Full setup guide](docs/onboarding.md) · [All settings](docs/reference.md#configure-your-own-check)
+
+<details>
+<summary>Write the config yourself: a web app that calls an API</summary>
+
+Save this as `wrongtree.json`. Your test calls port 3101, and the web app calls port 3100.
 
 ```json
 {
@@ -107,9 +120,7 @@ wrongtree run
 }
 ```
 
-WrongTree starts each `entry` and gives it that port as `PORT`. Point your web app at the API’s port and your test at the web app’s, using Node’s built-in `fetch`. Don’t start the services yourself.
-
-Look for `PASS`, `MATCH`, `STABLE` and exit `0`. **`run` executes project code with your permissions**, so review the config first. [Full setup guide](docs/onboarding.md) · [All settings](docs/reference.md#configure-your-own-check)
+</details>
 
 <details>
 <summary>My test passed, but the exit was 21</summary>

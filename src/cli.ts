@@ -17,7 +17,7 @@ Setup and verification
   wrongtree discover                         Inspect projects and stacks (read-only)
   wrongtree containers [--project PATH]      Inspect local Compose metadata without Docker
   wrongtree init                             Create a starter wrongtree.json
-  wrongtree init --interactive               Choose a project and confirm a port
+  wrongtree init --interactive               Set up one or more services step by step
   wrongtree init --goal help --interactive   Choose what you want to verify
   wrongtree init --goal GOAL --dry-run       Preview service, tests, browser or pair
   wrongtree init --template TYPE --dry-run   Preview node, python, existing or browser
@@ -252,7 +252,7 @@ Example: wrongtree ${example}`);
   if (command === '--version' || command === '-v') {
     try {
       const version = packageVersion();
-      console.log(json ? JSON.stringify({schemaVersion:1, version}) : `wrongtree ${version}`);
+      console.log(json ? JSON.stringify({schemaVersion:1, version}) : `wrongtree ${version}${version.includes('-dev.')?' (built from source)':''}`);
       return 0;
     } catch {
       const error='Could not read the WrongTree package version.';
@@ -342,11 +342,12 @@ Example: wrongtree ${example}`);
       }
       const project = config.loadProject(selected ?? 'default', override);
       if (command === 'doctor') {
-        const {trackSources}=await import('./source.js');
+        const [{trackSources},{commandAdvice}]=await Promise.all([import('./source.js'),import('./test-command.js')]);
         await config.checkPorts(project);
         const tracker = trackSources(project.inputs);
         const source = await tracker.finish();
         const advice = tracker.diagnostics();
+        advice.push(...commandAdvice(project.directory,project.command));
         if (source.status === 'CHANGED') advice.push('Review recent edits and wait for file activity to stop before running doctor again.');
         if (source.status === 'UNKNOWN' || source.incomplete) advice.push('Check that all declared inputs exist and are readable, watchable files.');
         project.assertCurrent();

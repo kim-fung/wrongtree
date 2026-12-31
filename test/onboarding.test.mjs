@@ -69,7 +69,7 @@ test('a package export alone cannot trigger implicit or guided service setup',t=
   assert.equal(p.classification.role,'library');assert.equal(p.suggestion,null);
   assert.deepEqual(p.recommendations,[]);
   assert.match(run(['init'],2),/library/);
-  assert.match(run(['init','--interactive'],2),/No unconfigured/);
+  assert.match(run(['init','--interactive'],2,'\n'),/No server was recognized/);
   assert.match(run(['init','--template','node','--dry-run']),/library/);
   assert(!existsSync(file));
 });
@@ -224,7 +224,7 @@ test('workspace folder replacement at consent cannot redirect the write',async t
       child.stdin.end('yes\n');
     }
   });
-  child.stdin.write('4401\n');
+  child.stdin.write('\n\n\n4401\n\n');
   const [code]=await closed;assert(swapped);assert.equal(code,2);
   assert(!existsSync(join(cwd,'elsewhere/wrongtree.json')));
 });

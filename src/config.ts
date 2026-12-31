@@ -5,6 +5,7 @@ import { createServer } from 'node:net';
 import { discover, occupied, type ManagerHint } from './discovery.js';
 import { isMarkerId, isMarkerPath } from './marker.js';
 import { ArtifactMismatch, validateArtifact } from './artifact.js';
+import { otherWorktree } from './other-worktree.js';
 
 export class SetupError extends Error {}
 export class StaleBuild extends SetupError {}
@@ -276,7 +277,7 @@ export function loadExisting(name: string) {
 }
 
 export function loadProject(name: string, override?: string[]) {
-  const {directory, check, required, definitions, inputs, assertCurrent} = selection(name);
+  const {directory, check, required, definitions, inputs, checkInputs, assertCurrent} = selection(name);
   const timeouts = checkTimeouts(check.timeouts);
   requireConfig(check.command !== undefined || override, 'No test command. Use wrongtree check for an existing environment.');
   const command = override ?? list(check.command, 'command');
@@ -317,6 +318,9 @@ export function loadProject(name: string, override?: string[]) {
       return {service, port, file, root: resolveRoot(expected), actual: resolveRoot(dirname(file)),python,artifactFiles};
     } catch { throw new SetupError(`Cannot resolve ${service}. Check services.${service}.entry and its Git root in wrongtree.json. Git must be on PATH.`); }
   });
+  // A test from another checkout can pass against the right services. Inputs may belong to a declared service root.
+  requireConfig(!otherWorktree(directory,command.slice(1)) && !otherWorktree(directory,checkInputs,selected.map(s=>s.root)),
+    'The test command or an input is in another worktree of this repository. Use the copy in this worktree. Nothing was started.');
   const rules = check.routes === undefined ? [] : check.routes;
   requireConfig(Array.isArray(rules), 'Specify routes as an array.');
   const keys = new Set<string>();

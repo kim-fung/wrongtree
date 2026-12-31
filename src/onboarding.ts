@@ -8,6 +8,7 @@ import { guidedTemplate, template } from './onboarding-templates.js';
 import { pythonStarter, selectPython, PythonSelectionError } from './python-onboarding.js';
 import type { Starter } from './guidance.js';
 import { command, describeGoal, goalPlan, goals, parseGoal } from './goals.js';
+import { guidedServices } from './guided-services.js';
 
 type Project=Inventory['report']['projects'][number];
 type Draft={config:object;notes:string[];missing:string[]};
@@ -101,17 +102,24 @@ function managed(location:ReturnType<typeof locate>,kind:'node'|'python',values:
 function guidance(kind:Starter) {
   if (kind==='existing') return 'Use an existing local service with a read-only marker. This check runs no test.';
   if (kind==='browser') return 'Requires Playwright, two running services, labeled responses and API request history. Review click side effects.';
-  return 'Review the service and test command. A managed run executes project code. If your test goes through more than one service, add each one to services and to the check.';
+  return 'Review the service and test command. A managed run executes project code. If your test goes through more than one service, add each one with wrongtree init --interactive.';
 }
 
-async function guided(controller:AbortController,requested?:Starter,path?:string,goal?:ReturnType<typeof parseGoal>,dryRun=false) {
+const purposes:Record<Starter,string>={node:'Run my test against one or more local servers',python:'Run my test against one or more local servers',
+  existing:'Check a service I already started',browser:'Check a page in a browser'};
+
+async function guided(controller:AbortController,requested?:Starter,path?:string,goal?:ReturnType<typeof parseGoal>,dryRun=false):Promise<'declined'|'closed'|undefined> {
   const input=createInterface({input:process.stdin,output:process.stdout,crlfDelay:Infinity,signal:controller.signal});
   input.on('SIGINT',()=>controller.abort(130));
   const it=input[Symbol.asyncIterator]();
+  let closed=false;
   async function ask(prompt:string) {
     input.setPrompt(prompt);input.prompt();
-    const answer=await it.next();return answer.done?undefined:answer.value.trim();
+    const answer=await it.next();
+    if (answer.done) {closed=true;return undefined;}
+    return answer.value.trim();
   }
+  const stop=()=>closed?'closed':'declined';
   try {
     let kind=requested;
     if (goal) {
@@ -119,7 +127,7 @@ async function guided(controller:AbortController,requested?:Starter,path?:string
         console.log('What do you want to do?');
         goals.forEach((g,i)=>console.log(`${i+1}. ${g.name}: ${g.description}`));
         const answer=await ask('Goal number or name: ');
-        if (!answer) return false;
+        if (!answer) return stop();
         goal=goals.find(g=>g.name===answer)?.name??goals[choose(answer,goals.length)]!.name;
       }
       const data=inventory();
@@ -128,57 +136,77 @@ async function guided(controller:AbortController,requested?:Starter,path?:string
       if (goal==='pair' || !plan.choices.length) return;
       const single=plan.choices.length===1 && (path!==undefined || data.report.projects.length===1);
       const number=single?'1':await ask('Project and template number: ');
-      if (!number) return false;
+      if (!number) return stop();
       const choice=plan.choices[choose(number,plan.choices.length)]!;
       path=choice.project;kind=choice.template;
     }
+    let manual=false,unrecognized:string|undefined;
     if (!kind) {
       const projects=inventory().report.projects;
       const choices=projects.flatMap(p=>p.recommendations.map((r,i)=>({p,kind:r.template,rank:i}))).sort((a,b)=>a.rank-b.rank);
-      if (!choices.length) throw new SetupError('No unconfigured candidate found. Try init --template existing --dry-run or wrongtree doctor --all.');
-      console.log('Choose a project and template (no services will start):');
-      choices.forEach(({p,kind},i)=>console.log(`  ${i+1}. ${p.path} — ${kind} ${entries(p,kind)[0]??''}`));
-      const number=await ask('Project number [1]: ');
-      if (number===undefined) return false;
-      const choice=choices[choose(number||'1',choices.length)]!;
-      path=choice.p.path;kind=choice.kind;
+      if (!choices.length) {
+        unrecognized='No unconfigured candidate found. Try init --template existing --dry-run or wrongtree doctor --all.';
+        if (occupied(realpathSync.native(process.cwd()),'wrongtree.json')) throw new SetupError(unrecognized);
+        console.log('No server was recognized here. If you know the file, type it. Nothing will start.');
+        manual=true;
+      } else {
+        console.log('What do you want to check? Nothing will start.');
+        const several=new Set(choices.map(c=>c.p.path)).size>1 || choices[0]!.p.path!=='.';
+        choices.forEach(({p,kind},i)=>{
+          const entry=entries(p,kind)[0];
+          console.log(`  ${i+1}. ${several?`${p.path}: `:''}${purposes[kind]}${entry?` (found ${entry})`:''}`);
+        });
+        console.log(`  ${choices.length+1}. Type the file that starts my server`);
+        let index:number|undefined;
+        while (index===undefined) {
+          const number=await ask('Number [1]: ');
+          if (number===undefined) return stop();
+          try {index=choose(number||'1',choices.length+1);}
+          catch (error) {
+            if (!process.stdin.isTTY) throw error;
+            console.log('  Choose a listed number.');
+          }
+        }
+        const choice=choices[index];
+        if (choice) {path=choice.p.path;kind=choice.kind;}
+        else manual=true;
+      }
     }
     const location=locate(path);
     if (occupied(location.directory,'wrongtree.json')) throw new SetupError('Existing wrongtree.json will not be replaced. Try wrongtree doctor --all.');
-    console.log(guidance(kind));
-    let draft:Draft|undefined;
-    const values:Record<string,string>={};
-    if (kind==='browser'||kind==='existing') draft=await guidedTemplate(kind,ask);
-    else {
-      const candidates=entries(location.item,kind);
-      if (!candidates.length) throw new SetupError('No matching application entry. Review wrongtree discover.');
-      if (candidates.length>1) {
-        candidates.forEach((name,i)=>console.log(`  ${i+1}. ${name}`));
-        const number=await ask(goal?'Server entry number: ':'Server entry number [1]: ');
-        if (number===undefined || (goal && !number)) return false;
-        values.candidate=String(choose(number||'1',candidates.length)+1);
-      }
-      const port=await ask('API port [3100]: ');
-      if (port===undefined) return false;
-      values.apiPort=port||'3100';
-      draft=managed(location,kind,values);
+    let draft:{config:object};
+    let verify=()=>{};
+    const managedCheck=kind!=='browser' && kind!=='existing';
+    if (kind==='browser'||kind==='existing') {
+      console.log(guidance(kind));
+      const starter=await guidedTemplate(kind,ask);
+      if (!starter || starter.missing.length) return stop();
+      for (const note of starter.notes) console.log(`- ${note}`);
+      draft=starter;
+    } else {
+      const services=await guidedServices(location,ask,{kind,manual,unrecognized,strict:goal!==undefined});
+      if (!services) return stop();
+      console.log(services.summary.join('\n'));
+      draft=services;verify=services.verify;
     }
-    if (!draft || draft.missing.length) return false;
-    for (const note of draft.notes) console.log(`- ${note}`);
     console.log(JSON.stringify(draft.config,null,2));
     if (dryRun) {console.log('Preview only. No file written.');return;}
     const destination=path===undefined?'wrongtree.json in the current folder':
-      `${path==='.'?'':path+'/'}wrongtree.json relative to the ${location.data?.report.git?'Git root':'discovery root'}`;
-    const consent=await ask(`Create ${destination}? [y/N] `);
-    if (!consent||!/^y(es)?$/i.test(consent)||controller.signal.aborted) return false;
-    const current=locate(path);
-    if (current.directory!==location.directory || ((kind==='python'||kind==='node') &&
-      JSON.stringify(managed(current,kind,values))!==JSON.stringify(draft))) {
-      throw new SetupError('Project or starter changed during setup. Review a fresh preview. No file written.');
-    }
+      `${path==='.'?'wrongtree.json in':`${path}/wrongtree.json relative to`} the ${location.data?.report.git?'Git root':'discovery root'}`;
+    let consent=await ask(`Create ${destination}? [y/N] `);
+    while (consent && !/^(y|yes|n|no)$/i.test(consent) && process.stdin.isTTY) consent=await ask('Type yes to save or no to cancel: ');
+    if (!consent||!/^y(es)?$/i.test(consent)||controller.signal.aborted) return stop();
+    if (locate(path).directory!==location.directory) throw new SetupError('Project or starter changed during setup. Review a fresh preview. No file written.');
+    verify();
     createConfig(location.directory,draft.config);
-    console.log(`Created ${destination}. In that folder, run wrongtree doctor.`);
-    return true;
+    console.log(managedCheck?`Created ${destination}. No services or tests were started.
+
+Next, in that folder, start WrongTree the same way as now:
+  wrongtree doctor   Check the files and ports
+  wrongtree run      Start the services and run your test
+
+WrongTree starts the services itself, so stop any copies you have running.
+Look for Tests: PASS, Runtime: MATCH, Source: STABLE and exit 0.`:`Created ${destination}. In that folder, run wrongtree doctor.`);
   } finally {input.close();}
 }
 
@@ -188,8 +216,9 @@ export async function onboarding(options:Options,controller:AbortController) {
   if (goal && (requested!==undefined || settings.length)) throw new SetupError('Use --goal separately from --template and --set.');
   const kind=requested===undefined?undefined:starter(requested);
   if (interactive) {
-    const created=await guided(controller,kind,path,goal,dryRun);
-    if (created===false) console.log('Cancelled. No file written.');
+    const outcome=await guided(controller,kind,path,goal,dryRun);
+    if (outcome==='declined') console.log('Cancelled. No file written.');
+    if (outcome==='closed') console.log('\nCancelled because input ended. No file written. Use a terminal to answer the questions, or preview with wrongtree init --dry-run.');
     return controller.signal.aborted?controller.signal.reason as number:0;
   }
   if (goal) {
@@ -235,7 +264,8 @@ export async function onboarding(options:Options,controller:AbortController) {
       const result=initialize(directory,preview);
       console.log(json?JSON.stringify({schemaVersion:1,message:result.message}):[result.message,...result.notes.map(n=>`  - ${n}`)].join('\n'));
     } else {
-      const next=preview.wouldCreate?'Create it: repeat the command without --dry-run':'Compare it with your existing configuration.';
+      const next=!preview.wouldCreate?'Compare it with your existing configuration.':item.entries.length?'Create it: repeat the command without --dry-run':
+        'No server file was found, so do not save this yet. Run it in your application folder, or name the file with wrongtree init --interactive.';
       console.log(json?JSON.stringify({schemaVersion:1,dryRun:true,...preview,file}):
         [`${file} preview (nothing was written)`,'',JSON.stringify(preview.config,null,2),'',...preview.notes.map(n=>`  - ${n}`),next].join('\n'));
     }

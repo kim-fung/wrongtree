@@ -18,7 +18,7 @@ wrongtree init --goal help --interactive
 | `wrongtree init --goal service --dry-run` | You already started the service. Obtain its expected build ID independently and check the read-only marker path. |
 | `wrongtree init --goal tests --dry-run` | Choose a Node or Python HTTP entry and review the generated test command. A filename alone cannot establish what it runs. |
 | `wrongtree init --goal browser --dry-run` | Confirm both services, response labels, API history, click permissions and expected visible text. |
-| `wrongtree init --goal pair --dry-run` | Compare possible frontend/API connections. Check the actual API URL and proxy rules. This goal only lists separate previews, even in interactive mode. |
+| `wrongtree init --goal pair --dry-run` | Compare possible frontend/API connections. Check the actual API URL and proxy rules. This goal only lists separate previews, even in interactive mode. To start both from one check, use `wrongtree init --interactive`. |
 
 Without `--interactive`, every goal is read-only, even if you omit `--dry-run`. With one applicable starter you'll see a configuration preview. With several, choose an exact discovery path, for example `wrongtree init --goal tests --project services/orders --interactive`. If prompted, choose the launcher explicitly. Review the JSON and destination, then answer `yes` to create the file. Blank selections or end of input cancel; prompts with a displayed port or path default accept that default. Setup never starts the service or test. Use a separate `--template` command for `--set` fields.
 
@@ -49,7 +49,16 @@ If the preview flags a build or launcher, check whether the server needs compila
 wrongtree init --interactive
 ```
 
-Choose a project and a template. If several entries are possible, choose the one that starts the service. Review the exact JSON before answering `y`. A blank answer or end of input cancels. The destination is relative to the discovery root, normally the Git root. When using `--template` directly, the target is the current folder unless `--project` is supplied.
+Choose a project and what to check. For a test, answer in the order a request travels:
+
+1. **The test command.** It runs without a shell. Put pipes, `&&` or variables in a package script.
+2. **Other files to watch**, such as tests, data and settings. Service files are included automatically.
+3. **The server your test calls first**, and its port. Pick a number or type a path, even if discovery didn’t recognize the file. Python files also ask for the interface, application name and environment.
+4. **Any other server it calls**, such as an API. Press Enter when there are no more.
+
+Server, test and watched files must be in the same Git worktree. Services are named after their file or folder; rename them in the JSON if you like. Setup never edits your code, so check that each caller uses the port shown in the review. At a terminal, a mistake is explained and asked again. Piped answers stop at the first mistake.
+
+Review the exact JSON before answering `y`. A blank answer or end of input cancels. The destination is relative to the discovery root, normally the Git root. When using `--template` directly, the target is the current folder unless `--project` is supplied.
 
 For a small Node example, use a fresh disposable Git directory with two files and a free port 3100. In `server.mjs`:
 
@@ -74,7 +83,7 @@ wrongtree doctor
 wrongtree run
 ```
 
-Check for `PASS`, `MATCH`, `STABLE`, one tracked request and exit 0. No WrongTree import is needed in the application. If you change the port with `--set apiPort=4512`, change the test URL as well. If the test goes through a second service, use the [two-service example](../README.md#check-your-project). To prevent an unrelated health check from satisfying the test's traffic requirements, add a [required endpoint](evidence.md).
+Check for `PASS`, `MATCH`, `STABLE`, one tracked request and exit 0. No WrongTree import is needed in the application. If you change the port with `--set apiPort=4512`, change the test URL as well. If the test goes through a second service, use `wrongtree init --interactive` or the [two-service example](../README.md#check-your-project). To prevent an unrelated health check from satisfying the test's traffic requirements, add a [required endpoint](evidence.md).
 
 ## 3. Choose settings explicitly
 
@@ -138,6 +147,12 @@ wrongtree doctor default
 `--all` requires an existing configuration. It reports each check's inferred mode, validation status, guidance and next command for up to 64 checks. Invalid entries do not hide valid ones. A structurally invalid configuration can prevent the whole review. Exit 2 means review is required. Static review does not reserve ports, send requests, load Playwright, run application code or test the installed dependencies. It can read configured files, build records and Git metadata.
 
 For a managed check, ordinary `doctor NAME` also checks the Git root and briefly binds each port. If a port is occupied, `doctor NAME` and `run` both stop and name the service and port. Review what owns it; use a separate existing-service check when appropriate. For a browser check or a marker check without a test command, `doctor NAME` performs static validation. If a check defines a command as well as an identity endpoint, the default diagnostic is managed. Use `list` to find the names. For `UNKNOWN`, review the request coverage or missing marker before trusting the result. For `CHANGED`, inspect source and build changes. No repair is applied automatically.
+
+### The test command needs attention
+
+`doctor` also reads the test command without running it. It warns if the program or a named test file can’t be found.
+
+If the command or an input points into another worktree of the same repository, `doctor` and `run` stop with exit 2 before starting anything. The services could match while the test itself came from the wrong checkout. Use the copy in this worktree. Installed packages, virtual environments, separate test repositories and inputs under a service’s declared `root` are allowed. WrongTree can’t see paths inside package scripts or files that a test imports, so review those yourself.
 
 ### A new checkout reports CHANGED
 

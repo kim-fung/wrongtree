@@ -1,6 +1,6 @@
 import { spawn, type ChildProcess } from 'node:child_process';
-import { existsSync, statSync } from 'node:fs';
-import { delimiter, dirname, isAbsolute, join } from 'node:path';
+import { existsSync, lstatSync, statSync } from 'node:fs';
+import { delimiter, dirname, isAbsolute, join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { SetupError } from './config.js';
 
@@ -30,6 +30,22 @@ function windowsNpm(env: NodeJS.ProcessEnv) {
   const cli = candidates.find(file => existsSync(file));
   if (!cli) throw new SetupError('Cannot find npm-cli.js. Check the Node and npm installation or use an explicit Node test command.');
   return cli;
+}
+
+/** Checks where launch would look for a program, without starting it. */
+export function programExists(name: string, cwd: string, env: NodeJS.ProcessEnv = process.env) {
+  if (name === 'node' || localTool(name,cwd)) return true;
+  if (windows && name === 'npm') {
+    try { return Boolean(windowsNpm(env)); }
+    catch { return false; }
+  }
+  const names = windows && !/\.[^\\/.]+$/.test(name) ? [`${name}.exe`,`${name}.com`] : [name];
+  const folders = /[\\/]/.test(name) ? [cwd] : (env.PATH ?? env.Path ?? '').split(delimiter).filter(Boolean);
+  // lstat also finds Windows app aliases, which cannot be opened like regular files.
+  return folders.some(folder => names.some(file => {
+    try { return !lstatSync(resolve(cwd,folder,file)).isDirectory(); }
+    catch { return false; }
+  }));
 }
 
 // Signal 0 only probes. EPERM means something still exists, so it counts as alive.

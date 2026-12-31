@@ -37,7 +37,7 @@ export function goalPlan({report}:Inventory,goal:Goal,path?:string) {
   }
   if (goal==='help') notes.push(`Choose a goal: ${command(['wrongtree','init','--goal','help',...(path===undefined?[]:['--project',path]),'--interactive'])}`);
   else if (goal==='pair') {
-    notes.push('Metadata suggests possible connections only. Confirm the web origin, API URL, proxy and ports yourself. No combined configuration will be written.');
+    notes.push('Metadata suggests possible connections only. Confirm the web origin, API URL, proxy and ports yourself. No combined configuration will be written. To run both from one check, use wrongtree init --interactive.');
     if (!pairs.length) notes.push('No matching pair found. Review wrongtree discover and check each service separately with wrongtree init --goal service --dry-run.');
     if (report.relationships.truncated) notes.push('Discovery stopped at 16 possible pairs. Other connections may be missing.');
     for (const p of report.projects) {

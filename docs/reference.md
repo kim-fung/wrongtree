@@ -22,7 +22,7 @@ npm run demo
 **From a trusted local tarball:** in an empty folder, replace the path below with the archive you received. Skip the install if WrongTree is already installed locally. The compiled CLI is included.
 
 ```sh
-npm install --offline --ignore-scripts --no-audit --no-fund --no-save /path/to/wrongtree-0.1.1.tgz
+npm install --offline --ignore-scripts --no-audit --no-fund --no-save /path/to/wrongtree-0.2.0.tgz
 node ./node_modules/wrongtree/dist/cli.js demo --json
 ```
 
@@ -191,7 +191,7 @@ wrongtree init --interactive
 
 The default preview targets the current directory. To select a workspace project, pass its exact `projects[].path` from `discover`, such as `apps/api`. A preview shows a proposed starter, never the contents of an existing configuration. `wouldCreate: false` means the file already exists, a required choice is missing or the inferred Python template needs explicit selection. The legacy plain Node starter can still include a `server.mjs` placeholder. Review the notes before writing.
 
-`init --interactive` lets you choose an unconfigured project, template and settings. It shows the proposed JSON before confirmation. Enter at the final question cancels. Scripts can use `--template` with repeated `--set key=value` options. Managed starters cover one service; the browser starter describes an existing web server and API. For a web app that calls an API, start from the [two-service example](../README.md#check-your-project).
+`init --interactive` lets you choose an unconfigured project and what to check. For a test, it asks for the command, extra files to watch, the first server and any other servers involved. It accepts files that discovery did not recognize, and refuses files from another worktree. It shows the proposed JSON before confirmation. Enter at the final question cancels. Scripts can use `--template` with repeated `--set key=value` options. These noninteractive starters cover one service; the browser starter describes an existing web server and API. For several services in a script, write the config from the [two-service example](../README.md#check-your-project).
 
 Once the preview is complete and approved, repeat the same command without `--dry-run`. It refuses to overwrite a file. Review the command, services and inputs before `wrongtree doctor` and `wrongtree run`: **a check executes local code with your permissions**. Other commands look for the nearest `wrongtree.json` up to the Git root.
 
@@ -211,7 +211,7 @@ Once the preview is complete and approved, repeat the same command without `--dr
 ```
 
 - Paths are relative to the config directory. Names use lowercase letters, digits, `_` and `-`, beginning with a letter. Only services in the selected check start. By default each runs under Node from the config directory with its declared `PORT`. A `.py` entry requires `python.interface`. Bind to `127.0.0.1` and use a free port for each service. Concurrent runs need separate ports.
-- The expected Git root defaults to the project's worktree. For an intentionally shared API, set both `"entry": "../shared/api.mjs"` and `"root": "../shared"`. WrongTree resolves the actual worktree from the entry file's canonical location.
+- The expected Git root defaults to the project's worktree. The test command must stay in the project’s worktree; [other worktrees are refused](onboarding.md#the-test-command-needs-attention). For an intentionally shared API, set both `"entry": "../shared/api.mjs"` and `"root": "../shared"`. WrongTree resolves the actual worktree from the entry file's canonical location.
 - `inputs` lists individual files, including ignored files where relevant. The config and selected entry files are included automatically. Declare build inputs, test files and important dependencies explicitly to watch them from startup. WrongTree checks the config again before launching services and the test command. Watchers are best effort: a transient edit leaving no observable change can be missed. If one input changes and another is unavailable, `source.status` is `CHANGED` and `source.incomplete` is true.
 - The test command is an argument array, with no implicit shell. `wrongtree run` uses `default`; `wrongtree run checkout` reruns only `checkout`. Override the test with `wrongtree run checkout -- node checkout.mjs`. Put `--json` before the separator. Command arguments stay out of reports. Normal mode streams child output to stderr; JSON mode suppresses child logs.
 - By default, every tracked top-level request must visit every selected service. No tracked requests means `UNKNOWN` even when tests pass.

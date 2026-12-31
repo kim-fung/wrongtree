@@ -102,22 +102,33 @@ export function selectPython(directory:string, frameworks:string[], runners:stri
     return pythonHints(directory,selected,runners);
   }
   if (selected.length !== 1) throw new PythonSelectionError('Specify framework when the Python framework is missing or ambiguous.');
+  const parts = validateSelection(entry,app);
+  const django = selected[0] === 'Django';
+  const asgi = selected[0] === 'FastAPI' || (django && parts.at(-1) === 'asgi');
+  return discover(directory,selected,runners,{entry,interface:asgi ? 'asgi' : 'wsgi',app:app ?? (django ? 'application' : 'app')});
+}
+
+function validateSelection(entry:string, app?:string): string[] {
   // Require a bounded relative module path before inspecting any component.
   const parts = entry.slice(0,-3).split('/');
   if (!entry.endsWith('.py') || parts.length > 8 || parts.some(name => !identifier.test(name) || device.test(name))) {
     throw new PythonSelectionError('Set entry to a relative .py module path with forward slashes.');
   }
   if (app !== undefined && (!callable.test(app) || factory.test(app))) throw new PythonSelectionError('Set app to a single ready application name.');
-  const django = selected[0] === 'Django';
-  const asgi = selected[0] === 'FastAPI' || (django && parts.at(-1) === 'asgi');
-  return discover(directory,selected,runners,{entry,interface:asgi ? 'asgi' : 'wsgi',app:app ?? (django ? 'application' : 'app')});
+  return parts;
+}
+
+/** A person chose the interface and callable, so no framework evidence is needed. */
+export function manualPython(directory:string, runners:string[], candidate:PythonCandidate): ReturnType<typeof pythonHints> {
+  validateSelection(candidate.entry,candidate.app);
+  return discover(directory,[],runners,candidate);
 }
 
 function discover(directory:string, frameworks:string[], runners:string[], explicit?:PythonCandidate, distribution=false): ReturnType<typeof pythonHints> {
   const candidates: PythonCandidate[] = [];
   const notes: string[] = [];
   const uses = (name:string) => frameworks.includes(name);
-  if (!uses('Django') && !uses('FastAPI') && !uses('Flask')) return {candidates,venv:null,notes};
+  if (!explicit && !uses('Django') && !uses('FastAPI') && !uses('Flask')) return {candidates,venv:null,notes};
 
   const seen = new Map<string,Stats|undefined>();
   const note = (text:string) => { if (!notes.includes(text)) notes.push(text); };
@@ -291,7 +302,7 @@ function discover(directory:string, frameworks:string[], runners:string[], expli
   }
 }
 
-function venvPython(venv:string): string {
+export function venvPython(venv:string): string {
   return `${venv}/${process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python'}`;
 }
 

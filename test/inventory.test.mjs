@@ -136,9 +136,9 @@ test('interactive setup requires explicit consent and writes the chosen port to 
   const {put,run,root}=setup(t);
   put('apps/a/server.js');put('apps/b/server.ts');
   const args=['init','--interactive'];
-  for(const input of ['','1\n\n','1\n\nn\n']) assert.match(run(args,{input}),/Cancelled/);
-  assert.match(run(args,{input:'1\n70000\ny\n',exit:2}),/65535/);
-  assert.match(run(args,{input:'2\n4512\ny\n'}),/TypeScript detected/);
+  for(const input of ['','1\n\n','1\n\n\n\n\n\nn\n']) assert.match(run(args,{input}),/Cancelled/);
+  assert.match(run(args,{input:'1\n\n\n\n70000\n\ny\n',exit:2}),/65535/);
+  assert.match(run(args,{input:'2\n\n\n\n4512\n\ny\n'}),/TypeScript detected/);
   const file=join(root,'apps/b/wrongtree.json');
   assert.equal(JSON.parse(readFileSync(file,'utf8')).services.api.port,4512);
   assert.ok(!existsSync(join(root,'apps/a/wrongtree.json')));
@@ -150,8 +150,8 @@ test('ambiguous entry candidates can be reviewed and changed before confirmation
   put('server.js');put('src/app.ts');
   assert.equal(run(['doctor','--json']).projects[0].suggestion.confidence,'ambiguous');
   const args=['init','--interactive'];
-  run(args,{input:'1\n3\n',exit:2});
-  assert.match(run(args,{input:'1\n2\n\nyes\n'}),/Server entry number/);
+  run(args,{input:'1\n\n\n3\n',exit:2});
+  assert.match(run(args,{input:'1\n\n\n2\n\n\nyes\n'}),/Which server does your test call first/);
   const config=JSON.parse(readFileSync(join(root,'wrongtree.json'),'utf8'));
   assert.deepEqual(config.services.api,{entry:'src/app.ts',port:3100});
 });
