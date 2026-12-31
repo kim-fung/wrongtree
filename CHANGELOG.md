@@ -4,7 +4,7 @@
 
 - `wrongtree init --interactive` now follows a test through every server it uses, such as a web app and its API, then shows the route and config before saving.
 - You can type a server file that WrongTree didn't recognize, including plain WSGI and ASGI apps. Files from another worktree are refused.
-- **Changed:** a check whose test command or inputs point into another worktree of the same repository now stops with exit 2 before anything starts. Such a test could previously earn a verified result. Installed packages, separate test repositories and inputs under a declared service `root` still work.
+- **Changed:** a check whose test command or inputs point into another worktree of the same repository now stops with exit 2 before anything starts. Such a test could previously earn a verified result. Installed packages, separate test repositories and inputs that belong to a service in the check still work.
 - `doctor` warns when the test program or a named test file can't be found, and a wrong Python application name is explained without a traceback.
 - At a terminal, a mistyped answer is explained and asked again. If input ends early, setup says so.
 - Previewing setup in a folder with no server file no longer suggests saving the placeholder.

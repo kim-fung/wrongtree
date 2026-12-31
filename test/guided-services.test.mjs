@@ -184,6 +184,10 @@ test('shared packages, separate repositories and a declared service root stay us
     put('wrongtree.json',{services:{api:{...service,port}},checks:{default:{services:['api'],command,inputs}}});settleFixture(cwd);
     assert.equal(JSON.parse(run(['run','--json'])).runtime,'MATCH');
   }
+  // Watching the files of a misrouted service must not hide the more useful mismatch.
+  put('wrongtree.json',{services:{api:{entry:'../other/api.mjs',port}},checks:{default:{services:['api'],command:['node','local.mjs'],inputs:['local.mjs','../other/api.mjs']}}});settleFixture(cwd);
+  const mismatch=JSON.parse(run(['run','default','--agent'],{code:20}));
+  assert.equal(mismatch.runtime,'DIFFERENT');assert.equal(mismatch.agent.claim,'NONE');
 });
 
 test('misspelled programs and test files are pointed out before the test runs',t=>{

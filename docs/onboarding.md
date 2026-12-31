@@ -152,7 +152,7 @@ For a managed check, ordinary `doctor NAME` also checks the Git root and briefly
 
 `doctor` also reads the test command without running it. It warns if the program or a named test file can’t be found.
 
-If the command or an input points into another worktree of the same repository, `doctor` and `run` stop with exit 2 before starting anything. The services could match while the test itself came from the wrong checkout. Use the copy in this worktree. Installed packages, virtual environments, separate test repositories and inputs under a service’s declared `root` are allowed. WrongTree can’t see paths inside package scripts or files that a test imports, so review those yourself.
+If the command or an input points into another worktree of the same repository, `doctor` and `run` stop with exit 2 before starting anything. The services could match while the test itself came from the wrong checkout. Use the copy in this worktree. Installed packages, virtual environments, separate test repositories and inputs from the same worktree as a service in the check are allowed. If that service is in the wrong worktree, `run` still reports `DIFFERENT` (exit 20). WrongTree can’t see paths inside package scripts or files that a test imports, so review those yourself.
 
 ### A new checkout reports CHANGED
 

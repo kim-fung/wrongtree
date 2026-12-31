@@ -318,8 +318,9 @@ export function loadProject(name: string, override?: string[]) {
       return {service, port, file, root: resolveRoot(expected), actual: resolveRoot(dirname(file)),python,artifactFiles};
     } catch { throw new SetupError(`Cannot resolve ${service}. Check services.${service}.entry and its Git root in wrongtree.json. Git must be on PATH.`); }
   });
-  // A test from another checkout can pass against the right services. Inputs may belong to a declared service root.
-  requireConfig(!otherWorktree(directory,command.slice(1)) && !otherWorktree(directory,checkInputs,selected.map(s=>s.root)),
+  // A test from another checkout can pass against the right services. Inputs may belong to a
+  // selected service: if that service is in the wrong worktree, the run reports DIFFERENT.
+  requireConfig(!otherWorktree(directory,command.slice(1)) && !otherWorktree(directory,checkInputs,selected.flatMap(s=>[s.root,s.actual])),
     'The test command or an input is in another worktree of this repository. Use the copy in this worktree. Nothing was started.');
   const rules = check.routes === undefined ? [] : check.routes;
   requireConfig(Array.isArray(rules), 'Specify routes as an array.');
