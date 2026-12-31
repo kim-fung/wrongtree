@@ -53,8 +53,8 @@ def main():
     module = wt_imports.load_entry('__wrongtree_app__')
     app = getattr(module, attribute, None)
     if not callable(app):
-        sys.exit(f'{entry.name} has no {kind.upper()} application named {attribute}. '
-                 'Set python.app in wrongtree.json to its name.')
+        (work / (service + '.no-app')).touch()  # The CLI explains this once.
+        sys.exit(1)
     if kind == 'asgi':
         class Server(uvicorn.Server):
             async def startup(self, sockets=None):

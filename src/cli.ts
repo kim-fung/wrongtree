@@ -18,6 +18,8 @@ Setup and verification
   wrongtree containers [--project PATH]      Inspect local Compose metadata without Docker
   wrongtree init                             Create a starter wrongtree.json
   wrongtree init --interactive               Set up one or more services step by step
+  wrongtree init --service NAME=FILE:PORT ... --dry-run -- TEST COMMAND
+                                             Set up services without prompts
   wrongtree init --goal help --interactive   Choose what you want to verify
   wrongtree init --goal GOAL --dry-run       Preview service, tests, browser or pair
   wrongtree init --template TYPE --dry-run   Preview node, python, existing or browser
@@ -62,11 +64,13 @@ const guides: Record<string, [usage:string, requires:string, details:string, exa
     'Inspect local projects without running them. Use the reported paths with init --project.', 'discover --json'],
   containers: ['[--project PATH]', 'Local Compose files. No Docker daemon needed.',
     'Inspect metadata without starting containers. --project selects a project path.', 'containers --project .'],
-  init: ['[--project PATH] [--dry-run | --interactive] [--goal GOAL | --template TYPE [--set key=value ...]]',
+  init: ['[--project PATH] [--dry-run | --interactive] [--goal GOAL | --template TYPE [--set key=value ...] | --service NAME=FILE:PORT ... [--watch FILE ...] -- command ...]',
     'A project directory. Use an exact path from discover for --project.',
     `Create wrongtree.json. --dry-run previews without writing; --interactive prompts without --json.
 Goals: service, tests, browser, pair or help. Templates: node, python, existing or browser.
-Repeat --set once per template field outside interactive mode.`, 'init --goal service --dry-run'],
+Repeat --set once per template field outside interactive mode.
+Repeat --service once per server, starting with the one your test calls. For Python use
+NAME=FILE.py:PORT:wsgi:app or :asgi:app, then optionally :VENV. The test command goes after --.`, 'init --goal service --dry-run'],
   list: ['', 'A wrongtree.json with configured checks.', 'List check names without running them.', 'list --json'],
   doctor: ['[check | --all]', 'A configured project, or omit the check to discover an unconfigured project.',
     'Managed preflight briefly binds ports. --all validates configuration without binding ports or running checks.', 'doctor --all'],
@@ -134,7 +138,7 @@ async function main(args: string[]) {
   const raw = split < 0 ? args : args.slice(0, split);
   if (!args.length || raw.some(arg=>arg==='--help' || arg==='-h')) {
     const name = raw.find((arg,i)=>!arg.startsWith('-') &&
-      !['--project','--request','--template','--set','--goal'].includes(raw[i-1]??''));
+      !['--project','--request','--template','--set','--goal','--service','--watch'].includes(raw[i-1]??''));
     if (!name) { console.log(help); return 0; }
     if (!Object.hasOwn(guides,name)) { console.error(help); return 2; }
     const [usage,requires,details,example] = guides[name]!;
@@ -187,6 +191,8 @@ Example: wrongtree ${example}`);
   }
   const flags:string[]=[];
   const settings:string[]=[];
+  const services:string[]=[];
+  const watched:string[]=[];
   let requested:string|undefined;
   let goal:string|undefined;
   let badOption=false;
@@ -197,6 +203,12 @@ Example: wrongtree ${example}`);
       const value=raw[i+1];
       if (!value || value.startsWith('-')) badOption=true;
       else {flags.push(value);i++;}
+      continue;
+    }
+    if (option==='--service'||option==='--watch') {
+      const value=raw[i+1];
+      if (!value || value.startsWith('-')) badOption=true;
+      else {(option==='--service'?services:watched).push(value);i++;}
       continue;
     }
     if (option!=='--template' && option!=='--set' && option!=='--goal') {flags.push(option);continue;}
@@ -228,6 +240,7 @@ Example: wrongtree ${example}`);
   const historical=command!==undefined && receiptCommands.includes(command);
   if (!command || (!historical && (!['agent','init','doctor','discover','run','check','browser','demo','list','--version','-v'].includes(command) || extra !== undefined)) ||
     badOption || (requested!==undefined && command!=='init') || (settings.length && (!requested || interactive)) ||
+    (services.length>0 && (command!=='init' || interactive || requested!==undefined || goal!==undefined || settings.length>0)) || (watched.length>0 && !services.length) ||
     (goal!==undefined && (command!=='init' || requested!==undefined || settings.length>0)) ||
     (all && (command!=='doctor'||selected!==undefined||flags.lastIndexOf('--all')!==flags.indexOf('--all'))) ||
     (write && (command!=='agent'||flags.indexOf('--write')!==flags.lastIndexOf('--write'))) || (command==='agent' && !selected) ||
@@ -235,7 +248,7 @@ Example: wrongtree ${example}`);
     (save && (!['run','check','browser'].includes(command) || flags.indexOf('--save')!==flags.lastIndexOf('--save'))) ||
     (requestIndex >= 0 && (command !== 'check' || !request || request.startsWith('-') || flags.lastIndexOf('--request') !== requestIndex)) ||
     (index >= 0 && (!projectPath || projectPath.startsWith('-') || flags.lastIndexOf('--project')!==index)) || (interactive && (json || dryRun || (index>=0&&!requested&&!goal))) ||
-    (command !== 'run' && override) || (command !== 'init' && (dryRun || interactive || index >= 0)) ||
+    (command !== 'run' && !services.length && override) || (command !== 'init' && (dryRun || interactive || index >= 0)) ||
     (['init','list','discover','--version','-v'].includes(command) && selected !== undefined) ||
     (command === 'demo' && selected !== undefined && !scenarios.includes(selected as Scenario))) {
     // Never echo arbitrary command, path or argument values into diagnostics.
@@ -243,6 +256,8 @@ Example: wrongtree ${example}`);
     const hint = agent && command && ['run','check','browser'].includes(command) && !selected
       ? `--agent requires a check name. Use wrongtree list, then wrongtree ${command} NAME --agent.`
       : agent && override ? '--agent cannot be combined with a command override.'
+      : split<0 && !badOption && ((command==='init' && services.length && selected!==undefined) || (command==='run' && extra!==undefined))
+        ? `Put the test command after --. In PowerShell, quote the separator as '--'. See wrongtree ${command} --help.`
       : command && Object.hasOwn(guides,command) ? `Invalid arguments for ${command}. See wrongtree ${command} --help.`
       : near ? `Unknown command. Did you mean wrongtree ${near}? Run wrongtree --help for available commands.`
       : 'Unknown or missing command. Run wrongtree --help for available commands.';
@@ -312,7 +327,7 @@ Example: wrongtree ${example}`);
     }
     if (command === 'init') {
       const {onboarding}=await import('./onboarding.js');
-      return await onboarding({requested,goal,path:projectPath,settings,interactive,dryRun,json},controller);
+      return await onboarding({requested,goal,path:projectPath,settings,services,watch:watched,testCommand:override,interactive,dryRun,json},controller);
     }
     if (command === 'browser') {
       const {runBrowser}=await import('./browser.js');
@@ -347,21 +362,23 @@ Example: wrongtree ${example}`);
         const tracker = trackSources(project.inputs);
         const source = await tracker.finish();
         const advice = tracker.diagnostics();
-        advice.push(...commandAdvice(project.directory,project.command));
+        const problems = commandAdvice(project.directory,project.command);
+        advice.push(...problems);
         if (source.status === 'CHANGED') advice.push('Review recent edits and wait for file activity to stop before running doctor again.');
         if (source.status === 'UNKNOWN' || source.incomplete) advice.push('Check that all declared inputs exist and are readable, watchable files.');
         project.assertCurrent();
         const services = project.selected.map(({service, port, root, actual,python}) => ({service, port, expectedTree:root === actual,
           ...(python?{python:{interface:python.kind,selection:python.prefix?'venv':python.command==='python'||python.command==='python3'?'PATH':'executable'}}:{})}));
         const exitCode = services.some(s => !s.expectedTree) ? 20 : source.status === 'STABLE' ? 0 : 22;
-        if (json) console.log(JSON.stringify({schemaVersion:1, check:project.name, services, source, ...(advice.length ? {advice} : {}), exitCode}));
+        if (json) console.log(JSON.stringify({schemaVersion:1, check:project.name, services, source, ...(advice.length ? {advice} : {}), ...(problems.length ? {problems} : {}), exitCode}));
         else {
           console.log(ui.title(`${project.name} setup (no services started)`));
           for (const s of services) console.log(`  ${s.service} :${s.port}  ${s.expectedTree ? 'expected tree' : 'different tree — check entry and root'}`+
             (s.python?` · Python ${s.python.interface.toUpperCase()} (${s.python.selection}, not started)` : ''));
           console.log(`  ${source.count} inputs: ${ui.status(source.status)}`);
           for (const message of advice) console.log(message);
-          if (!exitCode) console.log(`\nNext: wrongtree run ${project.name}`);
+          if (problems.length) console.log(`\nCorrect checks.${project.name}.command in wrongtree.json, then run wrongtree doctor ${project.name} again.`);
+          else if (!exitCode) console.log(`\nNext: wrongtree run ${project.name}`);
         }
         return exitCode;
       }

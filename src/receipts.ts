@@ -42,6 +42,7 @@ function projectResult(result:ReceiptResult):Omit<Data,'before'|'after'> {
     facts.source=result.source.status;
     facts.inputs=result.source.count;
     facts.requests=result.requests;
+    if (result.testCode) facts.testCode=result.testCode;
     if (result.requiredRequests) {
       facts.requiredRequests=result.requiredRequests.total;
       facts.missingRequiredRequests=result.requiredRequests.missing;
@@ -104,6 +105,7 @@ function validate(value:unknown) {
   valid(d.facts && typeof d.facts==='object' && !Array.isArray(d.facts));
   for (const [key,v] of Object.entries(d.facts)) {
     if (key==='requiredRequests' || key==='missingRequiredRequests') {valid(count(v));continue;}
+    if (key==='testCode') {valid(d.mode==='run' && v==='DIFFERENT');continue;}
     const python=/^[a-z][a-z0-9_-]{0,47}\.(python|environment|interface)$/.exec(key);
     if (python) {
       valid(d.mode==='run' && typeof v==='string' && (python[1]==='python'?/^3\.[1-9]\d\.\d{1,3}$/.test(v):

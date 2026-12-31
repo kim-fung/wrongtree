@@ -15,6 +15,7 @@ export function terminal(color = Boolean(process.stdout.isTTY && !('NO_COLOR' in
       `Tests: ${status(r.test)}   Runtime: ${status(r.runtime)}   Source: ${status(r.source.status)}`,
       `${r.requests} tracked request${r.requests === 1 ? '' : 's'} · ${r.source.count} inputs`, '',
       ...(r.requiredRequests?[`Required endpoints: ${r.requiredRequests.total-r.requiredRequests.missing}/${r.requiredRequests.total} observed`]:[]),
+      ...(r.testCode?[`  Test code: ${status(r.testCode)}`]:[]),
       ...r.participants.map(p => `  ${p.service}: ${status(p.status)}`),
       ...(r.python??[]).map(p=>`  ${p.service}: CPython ${p.version} (${p.environment}, ${p.interface.toUpperCase()})`),
       ...r.modules.map(m => `  ${m.service} modules: ${status(m.status)} (${m.count} observed)${m.changed ? ' · '+status('CHANGED') : ''}`)];

@@ -197,6 +197,10 @@ test('misspelled programs and test files are pointed out before the test runs',t
   assert.match(run(setup,{input:['1','nodex --test stock.test.mjs','','','','','yes']}),/program was not found/);
   settleFixture(cwd);
   assert.match(JSON.parse(run(['doctor','--json'])).advice.join(),/program was not found/);
+  const review=run(['doctor']);assert.match(review,/Correct checks\.default\.command in wrongtree\.json/);assert.doesNotMatch(review,/Next:/);
+  assert.match(JSON.parse(run(['doctor','--json'])).problems.join(),/program was not found/);
+  put('server.mjs',`import {createServer} from 'node:http';createServer().listen(+process.env.PORT,'127.0.0.1')`);settleFixture(cwd);
+  assert.match(run(['run'],{code:2}),/Correct checks\.default\.command/);
   rmSync(file());
   const text=run(setup,{input:['1','','','','','','yes']});
   assert.doesNotMatch(text,/not found|does not exist/);
@@ -210,6 +214,7 @@ test('a missing Python application name is explained without a traceback',t=>{
   settleFixture(cwd);
   const r=spawnSync(process.execPath,[cli,'run'],{cwd,env,encoding:'utf8',timeout:60000});
   assert.equal(r.status,2);assert.match(r.stderr,/api\.py has no WSGI application named ap/);
-  assert.doesNotMatch(r.stderr,/Traceback|__wrongtree_app__/);
+  assert.doesNotMatch(r.stderr,/Traceback|__wrongtree_app__|stopped|CPython/);
+  assert.match(JSON.parse(run(['run','default','--agent'],{code:2})).error,/python\.app/);
   assert(!run(['doctor','--all']).includes('ap.py'));
 });

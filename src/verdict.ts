@@ -47,7 +47,7 @@ export function requestExpectations(project: Project, files: Set<string>) {
 }
 
 export function assess(project: Project, files: Set<string>, passed: boolean, declared: SourceEvidence,
-  modules: ModuleReport[], stopped: Set<string>) {
+  modules: ModuleReport[], stopped: Set<string>, foreignTest = false) {
   const requests = requestExpectations(project, files);
   const goals=project.requiredRequests??[];
   const satisfied=new Set<number>();
@@ -91,6 +91,8 @@ export function assess(project: Project, files: Set<string>, passed: boolean, de
     runtime = combine(runtime, modules.find(m => m.service === p.service)?.status ?? 'UNKNOWN');
   }
 
+  if (foreignTest) runtime = 'DIFFERENT';
+
   const source = {...declared};
   const incomplete = declared.incomplete || declared.status === 'UNKNOWN';
   if (modules.some(m => m.changed)) {
@@ -102,6 +104,7 @@ export function assess(project: Project, files: Set<string>, passed: boolean, de
 
   const advice: string[] = [];
   if (!passed) advice.push('Run the test command directly to inspect its failure.');
+  if (foreignTest) advice.push('The test loaded code from another worktree of this repository. Check test paths and imports, then use the copies in this worktree.');
   if (unmet) advice.push(`${unmet} required endpoint(s) lack a direct successful response and matching service hit. Check requiredRequests.`);
   if (!requests.length) advice.push('Use Node fetch to a declared http://127.0.0.1 port.');
   if (coverage.unobservedLoopback) advice.push(`${coverage.unobservedLoopback} unobserved loopback ${project.selected.some(s=>s.python)?'connection(s)':'fetch(es)'}. Check for undeclared ports, localhost or unsupported transports.`);
@@ -122,6 +125,7 @@ export function assess(project: Project, files: Set<string>, passed: boolean, de
   if (source.status === 'CHANGED') advice.push('Review file activity and background writers. After activity stops, rerun once. Exit 21 is not a verified pass.');
   if (project.overridden) advice.push('This run used an override. Repeat the original -- arguments to use it again.');
   return {schemaVersion: 1, check: project.name, test: passed ? 'PASS' : 'FAIL', runtime, source,
+    ...(foreignTest?{testCode:'DIFFERENT' as const}:{}),
     ...(goals.length?{requiredRequests:{total:goals.length,missing:unmet}}:{}),
     requests: requests.length, participants, modules, coverage, advice,
     rerun: project.overridden ? null : `wrongtree run ${project.name}`, exitCode};

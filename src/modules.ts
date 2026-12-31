@@ -5,6 +5,8 @@ import { appendFileSync, existsSync, readFileSync, realpathSync, rmSync, statSyn
 import Module, { syncBuiltinESMExports } from 'node:module';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import vm from 'node:vm';
+import { installed } from './other-worktree.js';
 
 export type ModuleEvidence = { status: 'MATCH' | 'DIFFERENT' | 'UNKNOWN'; count: number; changed: boolean };
 export type RecorderOptions = { log: string; root: string; entry: string };
@@ -58,7 +60,7 @@ function ownership(root:string) {
     const local=repository?relative(repository.root,file):file;
     const owner:Owner=!repository?'unknown':repository.root===root?'match':
       repository.common===repositoryOf(root)?.common?'different':'unknown';
-    return {owner,local};
+    return {owner,local,root:repository?.root};
   };
 }
 
@@ -159,6 +161,81 @@ export function installModuleObserver(): void {
     };
   }
   syncBuiltinESMExports();
+}
+
+/**
+ * Reports once when a test process loads or compiles code from a sibling worktree. Finding nothing proves
+ * nothing: browsers, other languages and ESM on Node without registerHooks are not covered.
+ */
+export function installTestObserver(roots: string[], report: () => void): void {
+  const classify = ownership(roots[0]!);
+  let found = false;
+  function inspect(path: string): void {
+    if (found || installed.test(path) || /\.json$/i.test(path)) return;
+    try {
+      const file = realpathSync.native(path);
+      const { owner, root } = classify(file);
+      if (owner !== 'different' || roots.includes(root!) || installed.test(file)) return;
+      found = true;
+      report();
+    } catch { /* Not a file this observer can place. */ }
+  }
+  if (process.argv[1]) inspect(process.argv[1]);
+
+  // Jest and Vitest compile files themselves. A compiled filename means the code ran, while a mere read does
+  // not: test tools also index files in nested worktrees.
+  function compiled(options: unknown): void {
+    if (found) return;
+    try {
+      const name = typeof options === 'string' ? options
+        : (options as { filename?: unknown; identifier?: unknown } | undefined)?.filename
+          ?? (options as { identifier?: unknown } | undefined)?.identifier;
+      if (typeof name !== 'string') return;
+      const path = (name.startsWith('file:') ? fileURLToPath(name) : name).replace(/\?.*$/, '');
+      if (isAbsolute(path)) inspect(path);
+    } catch { /* Not a local path. */ }
+  }
+  const api = vm as unknown as Record<string, ((...args: unknown[]) => unknown) | undefined>;
+  for (const [name, position] of [['runInThisContext', 1], ['runInContext', 2], ['runInNewContext', 2], ['compileFunction', 2]] as const) {
+    const original = api[name]!;
+    api[name] = function (this: unknown, ...args: unknown[]) {
+      compiled(args[position]);
+      return original.apply(this, args);
+    };
+  }
+  for (const name of ['Script', 'SourceTextModule']) {
+    if (!api[name]) continue;
+    api[name] = new Proxy(api[name], {
+      construct(target, args, newTarget) {
+        compiled(args[1]);
+        return Reflect.construct(target, args, newTarget) as object;
+      },
+    });
+  }
+  syncBuiltinESMExports();
+  type ResolveHook = (specifier: string, context: unknown, next: (specifier: string, context: unknown) => { url: string }) => { url: string };
+  const node = Module as unknown as {
+    prototype: { load(this: unknown, filename: string): unknown };
+    registerHooks?: (hooks: { resolve: ResolveHook }) => unknown;
+  };
+  if (node.registerHooks) {
+    // Only watch resolution, so transformers used by test tools keep control of loading.
+    node.registerHooks({
+      resolve(specifier, context, next) {
+        const result = next(specifier, context);
+        if (!found && result.url.startsWith('file:')) {
+          try { inspect(fileURLToPath(result.url)); } catch { /* Not a local path. */ }
+        }
+        return result;
+      },
+    });
+  } else {
+    const load = node.prototype.load;
+    node.prototype.load = function (filename) {
+      inspect(filename);
+      return load.call(this, filename);
+    };
+  }
 }
 
 export function readModuleEvidence(dir: string, service: string, observed?: Set<string>): ModuleEvidence {

@@ -56,9 +56,45 @@ def _observe_connections(directory):
     sys.addaudithook(audit)
 
 
+def _observe_test_modules(directory):
+    # Only folder names reach the private run directory, which is removed after the check.
+    # Each one is saved at once, so a child process or an abrupt exit can't lose it.
+    output = Path(directory) / f'python-tests-{uuid4()}'
+    seen = set()
+
+    def record(path):
+        try:
+            if not isinstance(path, str) or path.startswith('<'):
+                return
+            folder = os.path.dirname(path)
+            if folder in seen and os.path.isabs(folder):
+                return
+            seen.add(folder)
+            if os.path.isfile(path):
+                with output.open('a', encoding='utf-8') as lines:
+                    lines.write(json.dumps(os.path.dirname(os.path.realpath(path))) + '\n')
+        except Exception:
+            pass  # Missing evidence must never break a test.
+
+    # Imports, runpy and file loaders all execute a code object that names its file.
+    def audit(event, args):
+        if event == 'exec':
+            record(getattr(args[0], 'co_filename', None))
+
+    for module in list(sys.modules.values()):
+        record(getattr(module, '__dict__', {}).get('__file__'))
+    frame = sys._getframe()
+    while frame:
+        record(frame.f_code.co_filename)
+        frame = frame.f_back
+    sys.addaudithook(audit)
+
+
 if (os.getenv('WRONGTREE_PYTHON') == '1' and _UUID.fullmatch(os.getenv('WRONGTREE_ID', ''))
         and os.getenv('WRONGTREE_DIR')):
     _observe_connections(os.environ['WRONGTREE_DIR'])
+    if 'WRONGTREE_SERVICE' not in os.environ:
+        _observe_test_modules(os.environ['WRONGTREE_DIR'])
 
 
 class _Request:

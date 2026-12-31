@@ -20,6 +20,32 @@ function inputCount(count: number): string {
   return `${count} ${count === 1 ? 'input' : 'inputs'}`;
 }
 
+/**
+ * Windows security tools can tag a file with their own metadata the first time it is opened, which moves
+ * ctime and wakes its watcher. Open every input once so that happens before the baseline. Nothing after the
+ * baseline is ignored.
+ */
+function openOnce(files: Iterable<string>): void {
+  const current = () => {
+    let text = '';
+    for (const file of files) {
+      try { text += `${metadata(file)}\n`; } catch { /* Reported by the baseline. */ }
+    }
+    return text;
+  };
+  for (const file of files) {
+    try { readFileSync(file); } catch { /* Reported by the baseline. */ }
+  }
+  const pause = new Int32Array(new SharedArrayBuffer(4));
+  let last = current();
+  for (let i = 0; i < 20; i++) {
+    Atomics.wait(pause,0,0,25);
+    const next = current();
+    if (next === last) return;
+    last = next;
+  }
+}
+
 export function trackSources(files: string[]) {
   const inputs = new Set(files);
   const before = new Map<string, string>();
@@ -58,6 +84,7 @@ export function trackSources(files: string[]) {
     watchers.push(watcher);
   }
 
+  if (process.platform === 'win32') openOnce(inputs);
   for (const file of inputs) {
     try {
       // Read first: Windows can deliver a watch event for access-time updates.

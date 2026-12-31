@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { checkPorts, SetupError, type Project } from './config.js';
 import { assess, requestExpectations } from './verdict.js';
@@ -10,7 +10,7 @@ import { trackSources } from './source.js';
 import { launch } from './process.js';
 import { isTypeScript, typeScriptHint } from './typescript.js';
 import { interpreterEvidence, pythonTestEnv, serviceCommand } from './runtime.js';
-import { readPythonModules } from './python-modules.js';
+import { foreignPythonTests, readPythonModules } from './python-modules.js';
 
 const preload = new URL('./observe.js', import.meta.url).href;
 
@@ -100,6 +100,10 @@ export async function runProject(project: Project, signal: AbortSignal, quiet: b
         stoppedServices.add(s.service);
         const hint = s.python ? ` Check CPython 3.10+, the chosen environment, ${s.python.kind} application attribute and dependencies.`
           : isTypeScript(s.file) ? ` ${typeScriptHint}` : '';
+        if (s.python && existsSync(join(dir,`${s.service}.no-app`))) {
+          startup.abort(new SetupError(`${basename(s.file)} has no ${s.python.kind.toUpperCase()} application named ${s.python.app}. Set python.app in wrongtree.json to its name.`));
+          return;
+        }
         startup.abort(new SetupError(`${s.service} stopped. Check its entry and port.${hint}`));
       }, error => startup.abort(error));
     }
@@ -111,12 +115,17 @@ export async function runProject(project: Project, signal: AbortSignal, quiet: b
     project.assertCurrent();
     const python=project.selected.filter(s=>s.python).map(s=>interpreterEvidence(dir,s));
     const test = launch(project.command,project.directory,{
-      ...env, ...(python.length?pythonTestEnv(env):{}), WRONGTREE_ROUTES: JSON.stringify(project.routes),
+      ...env, ...(python.length?pythonTestEnv(env):{}),
+      ...(project.testRoots.length?{WRONGTREE_TEST_ROOTS:JSON.stringify(project.testRoots)}:{}), WRONGTREE_ROUTES: JSON.stringify(project.routes),
       WRONGTREE_REQUIRED: JSON.stringify(project.requiredRequests),
       NODE_OPTIONS: `${env.NODE_OPTIONS ?? ''} --import=${preload}`.trim(),
     },quiet);
     children.push(test);
-    const code = await waitForTest(test.finished, interrupted, testMs, stoppedServices);
+    void test.finished.catch(() => {});
+    const started = test.finished.catch(() => {
+      throw new SetupError(`Cannot start the test command. Correct checks.${project.name}.command in wrongtree.json, or check your PATH.`);
+    });
+    const code = await waitForTest(started, interrupted, testMs, stoppedServices);
     // A client can finish just before the HTTP server records its response.
     const until = Date.now() + 250;
     let files = new Set(readdirSync(dir));
@@ -141,7 +150,8 @@ export async function runProject(project: Project, signal: AbortSignal, quiet: b
       return {service,...evidence};
     });
     const source = await Promise.race([tracker.finish(), interrupted]);
-    report = assess(project,files,code === 0,source,modules,stoppedServices);
+    const foreignTest = [...files].some(file => file.startsWith('foreign-test-')) || foreignPythonTests(dir,project.testRoots);
+    report = assess(project,files,code === 0,source,modules,stoppedServices,foreignTest);
     for (const name of uncovered) report.advice.push(`${name} loaded code outside its build record. Include all first-party chunks in artifact.inputs and rebuild.`);
     if (python.length) {
       report.python=python;

@@ -6,6 +6,7 @@ import { discover, occupied, type ManagerHint } from './discovery.js';
 import { isMarkerId, isMarkerPath } from './marker.js';
 import { ArtifactMismatch, validateArtifact } from './artifact.js';
 import { otherWorktree } from './other-worktree.js';
+import { scriptsLeaveWorktree } from './package-scripts.js';
 
 export class SetupError extends Error {}
 export class StaleBuild extends SetupError {}
@@ -320,8 +321,10 @@ export function loadProject(name: string, override?: string[]) {
   });
   // A test from another checkout can pass against the right services. Inputs may belong to a
   // selected service: if that service is in the wrong worktree, the run reports DIFFERENT.
-  requireConfig(!otherWorktree(directory,command.slice(1)) && !otherWorktree(directory,checkInputs,selected.flatMap(s=>[s.root,s.actual])),
-    'The test command or an input is in another worktree of this repository. Use the copy in this worktree. Nothing was started.');
+  const stay = 'another worktree of this repository. Use the copy in this worktree. Nothing was started.';
+  requireConfig(!otherWorktree(directory,command.slice(1)),`The test command points into ${stay}`);
+  requireConfig(!scriptsLeaveWorktree(directory,command),`A package script run by the test command points into ${stay}`);
+  requireConfig(!otherWorktree(directory,checkInputs,selected.flatMap(s=>[s.root,s.actual])),`An entry in inputs points into ${stay}`);
   const rules = check.routes === undefined ? [] : check.routes;
   requireConfig(Array.isArray(rules), 'Specify routes as an array.');
   const keys = new Set<string>();
@@ -356,7 +359,10 @@ export function loadProject(name: string, override?: string[]) {
     endpoints.add(key);
     return {port:target.port,service:target.service,path,method};
   });
-  return { name, directory, selected, inputs: [...inputs], command, overridden: override !== undefined, routes, requiredRequests, timeouts,
+  let testRoots: string[] = [];
+  try { testRoots = [...new Set([resolveRoot(directory), ...selected.map(s => s.root)])]; }
+  catch { /* Outside Git there is no other worktree to compare. */ }
+  return { name, directory, selected, inputs: [...inputs], testRoots, command, overridden: override !== undefined, routes, requiredRequests, timeouts,
     assertCurrent() {
       assertCurrent();
       try {for (const verify of guards) verify();}

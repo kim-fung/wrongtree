@@ -22,7 +22,7 @@ npm run demo
 **From a trusted local tarball:** in an empty folder, replace the path below with the archive you received. Skip the install if WrongTree is already installed locally. The compiled CLI is included.
 
 ```sh
-npm install --offline --ignore-scripts --no-audit --no-fund --no-save /path/to/wrongtree-0.2.0.tgz
+npm install --offline --ignore-scripts --no-audit --no-fund --no-save /path/to/wrongtree-0.2.1.tgz
 node ./node_modules/wrongtree/dist/cli.js demo --json
 ```
 
@@ -36,7 +36,7 @@ missing       price PASS   runtime UNKNOWN
 
 The demo creates a temporary Git repository with two `shop` worktrees at the same commit. It starts Node HTTP processes on loopback ports, sends a unique request ID through the web service to the API, then compares the responding processes’ canonical Git roots with the expected checkout. It stops the services and removes the fixture on completion. No accounts, telemetry or model calls.
 
-**Windows: `PASS` with exit 21?** New files can show a metadata-only change (`ctime`) even when their bytes match. Check for background writers and review the files. Once activity stops, rerun the check once. Keep the original result: exit 21 never counts as a verified pass. If it recurs, investigate before trusting the result.
+**Windows: `PASS` with exit 21?** A tool, or security software opening a new file, can cause a metadata-only change (`ctime`) even when the bytes match. [See the known cause](onboarding.md#a-new-checkout-reports-changed). Check for background writers and review the files. Once activity stops, rerun the check once. Keep the original result: exit 21 never counts as a verified pass. If it recurs, investigate before trusting the result.
 
 ## Check an existing project
 
@@ -187,11 +187,12 @@ wrongtree init --template python --dry-run
 wrongtree init --template existing --interactive
 wrongtree init --template browser --dry-run --json
 wrongtree init --interactive
+wrongtree init --service web=web.mjs:3101 --service api=api.mjs:3100 --dry-run '--' node --test
 ```
 
 The default preview targets the current directory. To select a workspace project, pass its exact `projects[].path` from `discover`, such as `apps/api`. A preview shows a proposed starter, never the contents of an existing configuration. `wouldCreate: false` means the file already exists, a required choice is missing or the inferred Python template needs explicit selection. The legacy plain Node starter can still include a `server.mjs` placeholder. Review the notes before writing.
 
-`init --interactive` lets you choose an unconfigured project and what to check. For a test, it asks for the command, extra files to watch, the first server and any other servers involved. It accepts files that discovery did not recognize, and refuses files from another worktree. It shows the proposed JSON before confirmation. Enter at the final question cancels. Scripts can use `--template` with repeated `--set key=value` options. These noninteractive starters cover one service; the browser starter describes an existing web server and API. For several services in a script, write the config from the [two-service example](../README.md#check-your-project).
+`init --interactive` lets you choose an unconfigured project and what to check. For a test, it asks for the command, extra files to watch, the first server and any other servers involved. It accepts files that discovery did not recognize, and refuses files from another worktree. It shows the proposed JSON before confirmation. Enter at the final question cancels. Scripts can use `--template` with repeated `--set key=value` options. Those starters cover one service; the browser starter describes an existing web server and API. For several services in a script, [name each one with `--service`](onboarding.md#set-up-several-services-without-prompts).
 
 Once the preview is complete and approved, repeat the same command without `--dry-run`. It refuses to overwrite a file. Review the command, services and inputs before `wrongtree doctor` and `wrongtree run`: **a check executes local code with your permissions**. Other commands look for the nearest `wrongtree.json` up to the Git root.
 
@@ -286,7 +287,7 @@ Rules match the original destination service and exact URL pathname, ignoring qu
 
 Use Node's built-in `fetch` or the Python `wrongtree.get` helper with explicit `http://127.0.0.1:port` URLs and the declared ports. The runner loads an observer into the launched services and Node test processes. Use trusted test processes only. A `MATCH` describes observed participation. It cannot establish which response determined the final price, cached asset freshness, database effects or overall correctness.
 
-`participants` describes entry worktrees. `modules` reports loaded service code separately. `coverage.unobservedLoopback` counts additional local fetches in the test or a correlated service request, including undeclared ports, `localhost`, IPv6 loopback and local HTTPS. They receive no WrongTree header. `coverage.blockedRedirects` counts interrupted redirect chains. Either count prevents a clean pass. Destinations are not included in the report. Arbitrary DNS aliases, other HTTP clients, browser requests and background queues are outside this coverage.
+`testCode: "DIFFERENT"` appears only when the test process [loaded code from another worktree](onboarding.md#the-test-command-needs-attention); its absence is not proof. `participants` describes entry worktrees. `modules` reports loaded service code separately. `coverage.unobservedLoopback` counts additional local fetches in the test or a correlated service request, including undeclared ports, `localhost`, IPv6 loopback and local HTTPS. They receive no WrongTree header. `coverage.blockedRedirects` counts interrupted redirect chains. Either count prevents a clean pass. Destinations are not included in the report. Arbitrary DNS aliases, other HTTP clients, browser requests and background queues are outside this coverage.
 
 Module checks cover file-backed service imports observed by Node's module hooks (including CommonJS). Each service's count includes its entry. A sibling worktree of the same repository yields `DIFFERENT`; another repository or unavailable loader evidence yields `UNKNOWN`. The observer excludes dependencies in `node_modules` after resolving links. It compares fingerprints recorded at load time against disk at the end of the check. Hook-based transpilers, custom loaders and preloaded code can leave gaps. Explicitly declare important files read outside the module system, including templates and configuration. A module's worktree does not prove which lines ran or that a compiled artifact is fresh.
 
@@ -329,7 +330,7 @@ The **full demo** exits 0 when all three controls behave as expected, including 
 | 0 | All demo controls behaved as expected, or the selected test passed, matched and had stable declared inputs where applicable |
 | 1 | Test failed or a demo control behaved unexpectedly |
 | 2 | Invalid invocation or setup failure |
-| 20 | Worktree, service identity or build mismatch |
+| 20 | Worktree, test code, service identity or build mismatch |
 | 21 | Changes in a declared input, observed service module, source state or service instance |
 | 22 | Evidence was insufficient to verify the services or source inputs |
 | 124 | Service startup or the test command timed out; no completed verification |

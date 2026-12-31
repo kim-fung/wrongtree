@@ -16,6 +16,7 @@ const actions={
   TEST_FAILED:'Inspect the failed test or assertion before requesting another run.',
   TEST_NOT_RUN:'The browser interaction did not complete. Review page readiness and the configured click.',
   WRONG_TARGET:'Check the entry, port, build and expected Git root against the intended worktree.',
+  WRONG_TEST:'The test loaded code from another worktree. Check test paths and imports, then use the copies in the expected worktree.',
   SOURCE_CHANGED:'Let edits finish. Review or commit local changes as the check requires.',
   INSTANCE_CHANGED:'Wait for one stable service instance and build.',
   SOURCE_UNKNOWN:'Make every declared input readable and watchable, and check Git access.',
@@ -43,6 +44,7 @@ export function remediate(claim:string,r:ReceiptResult,saveFailed:boolean):Remed
   add(saveFailed,'SAVE_FAILED');
   add(r.test==='FAIL','TEST_FAILED');
   if ('runtime' in r) {
+    add(r.testCode==='DIFFERENT','WRONG_TEST');
     for (const p of r.participants) {
       add(p.status==='DIFFERENT','WRONG_TARGET',p.service);
       add(p.status==='UNKNOWN' || p.missingRequests>0,'REQUESTS_MISSING',p.service);

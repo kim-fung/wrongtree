@@ -37,10 +37,10 @@ The demo starts temporary services in two worktrees, runs three checks and clean
 <details>
 <summary>Install the preview without building from source</summary>
 
-Download `wrongtree-0.2.0.tgz` from the [v0.2.0 release](https://github.com/kim-fung/wrongtree/releases/tag/v0.2.0) and compare its SHA-256 with `SHA256SUMS`. Then, in an empty folder:
+Download `wrongtree-0.2.1.tgz` from the [v0.2.1 release](https://github.com/kim-fung/wrongtree/releases/tag/v0.2.1) and compare its SHA-256 with `SHA256SUMS`. Then, in an empty folder:
 
 ```sh
-npm install --offline --ignore-scripts --no-audit --no-fund --no-save /path/to/wrongtree-0.2.0.tgz
+npm install --offline --ignore-scripts --no-audit --no-fund --no-save /path/to/wrongtree-0.2.1.tgz
 node ./node_modules/wrongtree/dist/cli.js demo
 ```
 
@@ -125,7 +125,7 @@ Save this as `wrongtree.json`. Your test calls port 3101, and the web app calls 
 <details>
 <summary>My test passed, but the exit was 21</summary>
 
-WrongTree saw file activity while the test ran, so it won’t call the run verified. On Windows, new files can show a metadata-only change (`ctime`) even when their bytes match. Review the files, check for background writers, then rerun once. [Troubleshoot source changes](docs/onboarding.md#a-new-checkout-reports-changed)
+WrongTree saw file activity while the test ran, so it won’t call the run verified. Review the files, check for background writers, then rerun once. On Windows, security software can also mark a file when it’s first opened. [Troubleshoot source changes](docs/onboarding.md#a-new-checkout-reports-changed)
 
 </details>
 
@@ -147,7 +147,7 @@ wrongtree run default --agent
 
 A verified run reports `OBSERVED_RUN`. `NONE` means the agent must not claim success. There’s no account, telemetry or model call.
 
-[Set up Claude Code, Codex, OpenCode, Cursor or Copilot](docs/agents.md) · [Completion checks](docs/completion.md) · [Read-only MCP tools](docs/agents.md#read-only-mcp-tools)
+[Set up Claude Code, Codex, OpenCode, Cursor or Copilot](docs/agents.md) · [Let an agent write the config](docs/agents.md#let-an-agent-set-up-a-check) · [Completion checks](docs/completion.md) · [Read-only MCP tools](docs/agents.md#read-only-mcp-tools)
 
 ## Guides
 

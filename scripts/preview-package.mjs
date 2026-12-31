@@ -8,18 +8,28 @@ import { checkInstallation } from './check-package.mjs';
 import { candidateRevision, checkManifest, digest, extract, offlineNpm, pack, readTar, validate } from './private-candidate.mjs';
 
 const root = realpathSync.native(fileURLToPath(new URL('..', import.meta.url)));
-const version = '0.2.0';
+const version = '0.2.1';
 const filename = `wrongtree-${version}.tgz`;
 const repository = 'https://github.com/kim-fung/wrongtree';
+const homepage = 'https://kim-fung.github.io/wrongtree/';
+const keywords = ['testing', 'git-worktree', 'coding-agents', 'developer-tools', 'localhost', 'cli'];
 const json = value => JSON.stringify(value, null, 2) + '\n';
 
 export function previewManifest(source) {
   checkManifest(source);
-  assert.match(source.version, /^0\.2\.0-dev\.\d+$/);
+  assert.match(source.version, /^0\.2\.1-dev\.\d+$/);
   const { private: _, scripts, devDependencies, ...metadata } = source;
   assert.deepEqual(Object.keys(metadata).sort(),
     ['bin', 'description', 'engines', 'exports', 'files', 'license', 'name', 'type', 'version'], 'Review changed package metadata');
-  return { ...metadata, version, repository: { type: 'git', url: `git+${repository}.git` }, bugs: { url: `${repository}/issues` } };
+  return { ...metadata, version, repository: { type: 'git', url: `git+${repository}.git` }, bugs: { url: `${repository}/issues` }, homepage, keywords };
+}
+
+// npm resolves a relative <img src> but not a relative <source srcset>, which would break every picture.
+export function previewReadme(bytes) {
+  const text = bytes.toString().replaceAll(/\b(src|srcset)="(assets\/[\w./#-]+)"/g,
+    (_, name, path) => `${name}="https://raw.githubusercontent.com/kim-fung/wrongtree/v${version}/${path}"`);
+  assert.doesNotMatch(text, /\b(?:src|srcset)="(?!https:)/, 'Every README image needs an absolute address');
+  return Buffer.from(text);
 }
 
 export function verifyPreview(original, staged) {
@@ -28,7 +38,7 @@ export function verifyPreview(original, staged) {
   for (const [name, { bytes, mode }] of original) {
     const file = staged.get(name);
     assert.equal(file.mode, mode, `Mode changed: ${name}`);
-    const expected = name === 'package.json' ? Buffer.from(json(manifest)) : bytes;
+    const expected = name === 'package.json' ? Buffer.from(json(manifest)) : name === 'README.md' ? previewReadme(bytes) : bytes;
     assert(file.bytes.equals(expected), `Unexpected preview change: ${name}`);
   }
 }
@@ -62,6 +72,7 @@ async function preview(output, expected) {
     const stage = join(dir, 'stage');
     const inputs = new Map(files);
     inputs.set('package.json', { bytes: json(manifest) });
+    inputs.set('README.md', { bytes: previewReadme(files.get('README.md').bytes) });
     extract(inputs, stage);
     const archive = pack(dir, stage);
     const staged = readTar(archive);

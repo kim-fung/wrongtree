@@ -83,7 +83,24 @@ wrongtree doctor
 wrongtree run
 ```
 
-Check for `PASS`, `MATCH`, `STABLE`, one tracked request and exit 0. No WrongTree import is needed in the application. If you change the port with `--set apiPort=4512`, change the test URL as well. If the test goes through a second service, use `wrongtree init --interactive` or the [two-service example](../README.md#check-your-project). To prevent an unrelated health check from satisfying the test's traffic requirements, add a [required endpoint](evidence.md).
+Check for `PASS`, `MATCH`, `STABLE`, one tracked request and exit 0. No WrongTree import is needed in the application. If you change the port with `--set apiPort=4512`, change the test URL as well. If the test goes through a second service, use `wrongtree init --interactive` or [name each service](#set-up-several-services-without-prompts). To prevent an unrelated health check from satisfying the test's traffic requirements, add a [required endpoint](evidence.md).
+
+### Set up several services without prompts
+
+Coding agents and scripts can name every service in one command. List them in the order a request travels, starting with the one your test calls:
+
+```sh
+wrongtree init --service web=web.mjs:3101 --service api=api.mjs:3100 --watch prices.json --dry-run --json '--' node --test checkout.test.mjs
+```
+
+| Part | Meaning |
+| --- | --- |
+| `--service NAME=FILE:PORT` | One per server. `FILE` is relative to the project folder. |
+| `--service NAME=FILE.py:PORT:wsgi:APP` | A Python server. Use `wsgi` or `asgi`, then the application’s name. Add `:VENV` to choose an environment folder. |
+| `--watch FILE` | Another file to watch for edits. Files named in the test command are included. |
+| `'--' COMMAND` | The test command. Quote `'--'` in PowerShell, which otherwise drops it. |
+
+The preview writes nothing. Review `config`, confirm every line in `notes` against the code, and fix anything in `problems`. Repeat without `--dry-run` to create the file. An existing `wrongtree.json` is never replaced. Files from another worktree, repeated ports and unclear Python settings stop with exit 2.
 
 ## 3. Choose settings explicitly
 
@@ -150,17 +167,25 @@ For a managed check, ordinary `doctor NAME` also checks the Git root and briefly
 
 ### The test command needs attention
 
-`doctor` also reads the test command without running it. It warns if the program or a named test file can’t be found.
+`doctor` also reads the test command without running it. It warns if the program or a named test file can’t be found. Correct the command before you run the check.
 
-If the command or an input points into another worktree of the same repository, `doctor` and `run` stop with exit 2 before starting anything. The services could match while the test itself came from the wrong checkout. Use the copy in this worktree. Installed packages, virtual environments, separate test repositories and inputs from the same worktree as a service in the check are allowed. If that service is in the wrong worktree, `run` still reports `DIFFERENT` (exit 20). WrongTree can’t see paths inside package scripts or files that a test imports, so review those yourself.
+If the command, a package script it runs or an input points into another worktree of the same repository, `doctor` and `run` stop with exit 2 before starting anything. The services could match while the test itself came from the wrong checkout. Use the copy in this worktree. That includes data files, because the wrong data can also make a test pass. Environment files, installed packages, virtual environments, separate test repositories and inputs from the same worktree as a service in the check are allowed. If that service is in the wrong worktree, `run` still reports `DIFFERENT` (exit 20).
+
+`run` also watches what the test process loads. If it loads code from another worktree, including through an import, the result is `Test code: DIFFERENT`, exit 20 and no claim, even when the test passes and every service matches. This was tried with Node’s test runner, Vitest, Jest, Mocha, tsx and pytest. Reading a file or importing JSON doesn’t count. A package linked or installed in editable mode counts as the worktree its source is in.
+
+**No finding is not proof.** WrongTree can’t see test code that runs in a browser, in another language or in a Python process that never imports `wrongtree`. In Python, it sees code that runs after that import and modules loaded before it. With Node.js before 22.15, it can miss ES module imports. Shell scripts and workspace selections such as `npm test --workspace` aren’t followed before the run.
 
 ### A new checkout reports CHANGED
 
-On Windows, freshly copied or generated files can trigger delayed notifications or metadata-only changes (`ctime`) even when their contents still match. Read the diagnostic to distinguish a content difference, a metadata difference and activity with matching snapshots. Check the declared files, pause background writers and run `doctor NAME` again. A setup check with unstable inputs exits 22. A passing managed test with matching services and changed inputs exits 21. Keep that result. Exit 21 never counts as a verified pass. After reviewing the cause, rerun once. If it recurs, investigate; waiting alone cannot establish stability. A clean Git diff cannot rule out an edit that was undone.
+On managed Windows computers, security software such as Microsoft Purview Endpoint DLP can mark a file the first time it’s opened. That changes its metadata (`ctime`) but not its contents. WrongTree opens every input once before it starts observing, so this no longer affects most new files. It can still happen if a test tool is given a new file’s absolute path. To check, run `fsutil file queryEA FILE` and look for `$KERNEL.SEC.ENDPOINTDLP` or `$KERNEL.PURGE.SEC.FILEHASH`. Any change after observation starts still counts.
+
+Read the diagnostic to distinguish a content difference, a metadata difference and activity with matching snapshots. Check the declared files, pause background writers and run `doctor NAME` again. A setup check with unstable inputs exits 22. A passing managed test with matching services and changed inputs exits 21. Keep that result. Exit 21 never counts as a verified pass. After reviewing the cause, rerun once. If it recurs, investigate; waiting alone cannot establish stability. A clean Git diff cannot rule out an edit that was undone.
 
 ## Automating the review
 
 For a goal-specific starting point, run `wrongtree init --goal help --json`. Each `goals[].preview` is an argument array for a read-only goal report. For example, `wrongtree init --goal tests --dry-run --json` returns `mode: "goal"`, `verified: false`, `wouldCreate: false`, `notes` and `choices`. Review each choice's `project`, `reason`, `needs` and `preview`. An empty list means stop and review the notes; multiple choices need a decision. `pair` reports possible connections only. Never infer approval from a single suggestion. Use the selected `choices[].preview` like the template previews in step 2 below.
+
+If you already know the services, use [`init --service`](#set-up-several-services-without-prompts) and continue from step 3.
 
 1. Run `wrongtree discover --json`. Require `mode: "discovery"` and `verified: false`. Inspect `projects[].recommendations`, `needs`, `python.candidates` and `relationships.pairs`.
 2. Treat `recommendations[].preview` as an argument array. Replace its first element with the trusted executable or Node plus the absolute CLI path. Pass arguments individually without shell evaluation. Use `--template` explicitly to get `missing`, `wouldCreate` and `verified: false` in the preview.

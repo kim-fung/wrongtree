@@ -16,13 +16,13 @@ function repository(folder:string) {
 }
 
 // Worktrees often share installed packages or environments through a link. Those are tools, not tests.
-const installed=/[\\/](?:node_modules|site-packages|\.?venv)(?:[\\/]|$)/;
+export const installed=/[\\/](?:node_modules|site-packages|\.?venv)(?:[\\/]|$)/;
 
 /**
  * Finds paths into a sibling worktree of the same repository, including folders, globs and --flag=path values.
- * Unrelated repositories and the allowed roots are accepted. Paths inside package scripts are not visible here.
+ * Unrelated repositories, environment files and the allowed roots are accepted. Paths resolve from base.
  */
-export function otherWorktree(directory:string,args:string[],allowed:string[]=[]):boolean {
+export function otherWorktree(directory:string,args:string[],allowed:string[]=[],base=directory):boolean {
   const home=gitFolder(realpathSync.native(directory));
   if (!home) return false;
   const folders=new Set<string>();
@@ -30,8 +30,8 @@ export function otherWorktree(directory:string,args:string[],allowed:string[]=[]
     const glob=value.search(/[*?[{]/);
     const path=glob<0?value:value.slice(0,glob).replace(/[^\\/]*$/,'');
     try {
-      const file=realpathSync.native(resolve(directory,path));
-      const folder=installed.test(file)?undefined:gitFolder(statSync(file).isDirectory()?file:dirname(file));
+      const file=realpathSync.native(resolve(base,path));
+      const folder=installed.test(file) || /(?:[\\/]\.env(?:\.[^\\/]*)?|\.env)$/.test(file)?undefined:gitFolder(statSync(file).isDirectory()?file:dirname(file));
       if (folder && folder!==home && !allowed.includes(folder)) folders.add(folder);
     } catch { /* Most arguments are not paths. Missing files are reported separately. */ }
   }

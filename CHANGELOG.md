@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.2.1 — Catch the wrong test code
+
+- **Changed:** if the test process loads code from another worktree of the same repository, `run` now reports `Test code: DIFFERENT` and exits 20, even when the test passes and every service matches. This covers imports and was tried with Node's test runner, Vitest, Jest, Mocha, tsx and pytest.
+- Paths into another worktree are now also found inside package scripts such as `npm test`, before anything starts.
+- On managed Windows computers, new files no longer cause a false `CHANGED` (exit 21) just because security software marks them when first opened. Edits during a run are still caught. [What was happening](docs/onboarding.md#a-new-checkout-reports-changed)
+- Coding agents and scripts can set up several services in one command with `init --service NAME=FILE:PORT`. Preview it with `--dry-run --json`. See [setup without prompts](docs/onboarding.md#set-up-several-services-without-prompts).
+- Environment files such as `../main/.env` no longer count as test code, so sharing one between worktrees is allowed.
+- `doctor` no longer suggests `run` while the test command has a known problem, and a wrong Python application name gives one clear message.
+- If PowerShell drops an unquoted `--`, the error now says how to fix it.
+- No finding is not proof. See [what WrongTree can't see](docs/onboarding.md#the-test-command-needs-attention).
+
 ## v0.2.0 — Set up more than one service
 
 - `wrongtree init --interactive` now follows a test through every server it uses, such as a web app and its API, then shows the route and config before saving.

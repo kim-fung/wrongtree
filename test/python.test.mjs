@@ -136,7 +136,7 @@ test(`Node frontend reaches the ${exit?'sibling':'correct'} Python worktree for 
 test('a Python startup failure never starts the command or saves a result',live,async t=>{
   const {cwd,run,check,services,save}=await fixture(t);
   services.api.python.app='absent';check.command=['node','-e',`require('fs').writeFileSync('ran','1')`];save();
-  assert.match(run(2,'run','--json','--save').error,/CPython/);
+  assert.match(run(2,'run','--json','--save').error,/no WSGI application named absent/);
   assert(!existsSync(join(cwd,'ran')));assert.deepEqual(run(0,'history','--json').receipts,[]);
 });
 

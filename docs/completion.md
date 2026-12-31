@@ -84,6 +84,7 @@ The MCP server still has five read-only tools and no completion tool. A connecte
 | Code | Finding |
 | --- | --- |
 | `TEST_FAILED`, `TEST_NOT_RUN` | The test failed or the browser interaction did not complete. |
+| `WRONG_TEST` | The test process loaded code from another worktree of this repository. |
 | `WRONG_TARGET` | A service, module, build or identity differs from the expected one. |
 | `SOURCE_CHANGED`, `SOURCE_UNKNOWN` | Source changed, has local edits or could not be read. |
 | `INSTANCE_CHANGED`, `IDENTITY_UNKNOWN` | The service identity changed or was incomplete. |

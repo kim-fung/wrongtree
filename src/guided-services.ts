@@ -5,6 +5,7 @@ import { discover } from './discovery.js';
 import { inventory, type Inventory } from './inventory.js';
 import { manualPython, PythonSelectionError, venvPython } from './python-onboarding.js';
 import { otherWorktree } from './other-worktree.js';
+import { scriptsLeaveWorktree } from './package-scripts.js';
 import { commandAdvice } from './test-command.js';
 import { isTypeScript } from './typescript.js';
 
@@ -100,6 +101,7 @@ function suggestions(directory:string,folder:string,item:Item,kind?:'node'|'pyth
   return kind==='node'?node:kind==='python'?python:[...node,...python];
 }
 
+const serviceName=/^[a-z][a-z0-9_-]{0,47}$/;
 const generic=new Set(['server','index','app','main','http','run','manage','wsgi','asgi']);
 const layout=new Set(['..','src','lib','dist','build','app','server']);
 function identifier(text:string) {
@@ -125,11 +127,111 @@ export function serviceNames(entries:string[]):string[] {
   return names;
 }
 
+/** The project that owns a Python file, so its environment and test runner can be suggested. */
+function pythonOwner(location:Location,entry:string) {
+  const data=location.data??=inventory();
+  const file=resolve(location.directory,entry);
+  const {p,folder}=data.report.projects.map(p=>({p,folder:join(data.root,p.path)}))
+    .filter(({folder})=>file.startsWith(folder+sep)).sort((a,b)=>b.folder.length-a.folder.length)[0]??{p:location.item,folder:location.directory};
+  return {item:p,folder,entry:portable(relative(folder,file))};
+}
+
+function pythonApplication(directory:string,owner:ReturnType<typeof pythonOwner>,type:Python['interface'],app:string) {
+  try {
+    const {venv}=manualPython(owner.folder,owner.item.testRunners,{entry:owner.entry,interface:type,app});
+    return {python:{interface:type,app},venv:venv?portable(relative(directory,join(owner.folder,venv))):null};
+  } catch (error) {
+    if (error instanceof PythonSelectionError) throw new SetupError(`${error.message} No file written.`);
+    throw error;
+  }
+}
+
+function pythonFolder(directory:string,value:string) {
+  const folder=portable(relative(directory,resolve(directory,value)));
+  if (!existing(directory,[venvPython(folder)]).length) throw new SetupError('No Python interpreter found in that folder. No file written.');
+  return folder;
+}
+
+function entryNotes({entry,python}:Pick<Service,'entry'|'python'>) {
+  if (python) return [`Confirm that ${entry} has a ready ${python.interface.toUpperCase()} application named ${python.app}. The file was not opened.`,
+    `Install the application's dependencies${python.interface==='asgi'?', including Uvicorn,':''} first. WrongTree doesn't install them.`];
+  return isTypeScript(entry)?['TypeScript detected. Confirm Node can run it with erasable types.']:[];
+}
+
+function checkCommand(directory:string,words:string[]) {
+  thisWorktree(directory,words.slice(1));
+  if (scriptsLeaveWorktree(directory,words)) throw new SetupError('That package script uses files from a different Git worktree. Choose a command that stays in this one. No file written.');
+  return words;
+}
+
+/** Builds the config and the facts a person must confirm, because setup never reads or edits application code. */
+function assemble(directory:string,root:string|undefined,services:Service[],names:string[],command:string[],inputs:string[]) {
+  const node=services.filter(s=>!s.python).map(s=>s.entry);
+  const files=services.map(s=>sourceFile(directory,root,s.entry).file);
+  return {
+    config:{
+      services:Object.fromEntries(services.map(({entry,port,python},i)=>[names[i]!,{entry,port,...(python?{python}:{})}])),
+      checks:{default:{services:names,command,inputs}},
+    },
+    confirm:[
+      `Your test calls ${names[0]} on port ${services[0]!.port}.`,
+      ...services.slice(1).map((s,i)=>i===0?`${names[0]} calls ${names[1]} on port ${s.port}.`:`The server that calls ${names[i+1]} uses port ${s.port}.`),
+      ...(node.length?[`${node.join(', ')}: ${node.length===1?'the server listens':'each server listens'} on the port in the PORT environment variable.`]:[]),
+      `Local calls use Node's built-in fetch${node.length<services.length?', or wrongtree.get in Python tests':''}. Other clients aren't seen.`,
+      ...new Set(services.flatMap(s=>s.notes)),
+    ],
+    problems:commandAdvice(directory,command),
+    verify() {
+      if (services.some((s,i)=>sourceFile(directory,root,s.entry).file!==files[i])) {
+        throw new SetupError('A service file changed during setup. Review a fresh preview. No file written.');
+      }
+    },
+  };
+}
+
+function worktreeRoot(directory:string) {
+  try {return gitRoot(directory);} catch {return undefined;} // Verification needs Git, but setup can be previewed without it.
+}
+
+/** Reads NAME=FILE:PORT, or NAME=FILE.py:PORT:wsgi|asgi:APP[:VENV], in the order a request travels. */
+export function explicitServices(location:Location,flags:string[],watch:string[],command:string[]|undefined) {
+  const {directory}=location;
+  const root=worktreeRoot(directory);
+  if (!command?.[0] || command.some(word=>/\p{Cc}/u.test(word))) throw new SetupError('Put the test command after --, such as -- node --test checkout.test.mjs. No file written.');
+  const services:Service[]=[];
+  const names:string[]=[];
+  flags.forEach((flag,i)=>{
+    const [,name,path,port,type,app,venv]=/^([^=]*)=([^:]+):([^:]+)(?::([^:]*):([^:]*)(?::([^:]+))?)?$/.exec(flag)??[];
+    if (name===undefined || !path) throw new SetupError(`Service ${i+1}: use NAME=FILE:PORT, or NAME=FILE.py:PORT:wsgi:app for Python, with a relative path. No file written.`);
+    if (!serviceName.test(name)) throw new SetupError(`Service ${i+1}: use a name of up to 48 lowercase letters, digits, underscores or hyphens, starting with a letter. No file written.`);
+    if (names.includes(name)) throw new SetupError(`Service ${i+1}: choose a different name for each service. No file written.`);
+    try {
+      if (!/^[1-9]\d{0,4}$/.test(port!) || Number(port)>65535) throw new SetupError('Port must be an integer from 1 to 65535. No file written.');
+      if (services.some(s=>s.port===Number(port))) throw new SetupError('Choose a different port for each service. No file written.');
+      const {entry}=sourceFile(directory,root,path);
+      if (services.some(s=>s.entry===entry)) throw new SetupError('That file is already in this check. No file written.');
+      let python:Python|undefined;
+      if (entry.endsWith('.py')) {
+        if (type!=='wsgi' && type!=='asgi') throw new SetupError(type===undefined?'Add wsgi or asgi and the application name, such as api.py:3100:wsgi:app. No file written.':'The interface must be wsgi or asgi. No file written.');
+        const found=pythonApplication(directory,pythonOwner(location,entry),type,app!);
+        const environment=venv?pythonFolder(directory,venv):found.venv;
+        python={...found.python,...(environment?{venv:environment}:{})};
+      } else if (type!==undefined) throw new SetupError('An interface and application name are only for .py files. No file written.');
+      services.push({entry,port:Number(port),...(python?{python}:{}),notes:entryNotes({entry,...(python?{python}:{})})});
+      names.push(name);
+    } catch (error) {
+      throw error instanceof SetupError?new SetupError(`${name}: ${error.message}`):error;
+    }
+  });
+  checkCommand(directory,command);
+  const inputs=[...new Set([...watchedFiles(directory,existing(directory,command.slice(1))),...watchedFiles(directory,watch)])];
+  return assemble(directory,root,services,names,command,inputs);
+}
+
 export async function guidedServices(location:Location,ask:(prompt:string)=>Promise<string|undefined>,
   {kind,manual=false,unrecognized,strict=false}:{kind?:'node'|'python'|undefined;manual?:boolean;unrecognized?:string|undefined;strict?:boolean}) {
   const {directory,item}=location;
-  let root:string|undefined;
-  try {root=gitRoot(directory);} catch { /* Verification needs Git, but setup can be previewed without it. */ }
+  const root=worktreeRoot(directory);
   const services:Service[]=[];
   let typed:Suggestion|undefined;
   const label=(entry:string)=>entry.replace(/^(?:\.\.\/)+/,'');
@@ -161,44 +263,25 @@ export async function guidedServices(location:Location,ask:(prompt:string)=>Prom
   }
 
   async function askPython(entry:string):Promise<{python:Python;venv:string|null}> {
-    const data=location.data??=inventory();
-    const file=resolve(directory,entry);
-    const owner=data.report.projects.map(p=>({p,folder:join(data.root,p.path)}))
-      .filter(({folder})=>file.startsWith(folder+sep)).sort((a,b)=>b.folder.length-a.folder.length)[0]??{p:item,folder:directory};
-    const {frameworks,testRunners}=owner.p;
+    const owner=pythonOwner(location,entry);
+    const {frameworks}=owner.item;
     const likely=/(?:^|\/)asgi\.py$/.test(entry) || (frameworks.includes('FastAPI') && !frameworks.includes('Flask'))?'asgi':'wsgi';
     const type:Python['interface']=await read(`Python interface, wsgi or asgi [${likely}]: `,value=>{
       const answer=value.toLowerCase()||likely;
       if (answer!=='wsgi' && answer!=='asgi') throw new SetupError('Choose wsgi (Flask, Django) or asgi (FastAPI). No file written.');
       return answer;
     });
-    return read('Application name inside that file [app]: ',value=>{
-      try {
-        const app=value||'app';
-        const {venv}=manualPython(owner.folder,testRunners,{entry:portable(relative(owner.folder,file)),interface:type,app});
-        return {python:{interface:type,app},venv:venv?portable(relative(directory,join(owner.folder,venv))):null};
-      } catch (error) {
-        if (error instanceof PythonSelectionError) throw new SetupError(`${error.message} No file written.`);
-        throw error;
-      }
-    });
+    return read('Application name inside that file [app]: ',value=>pythonApplication(directory,owner,type,value||'app'));
   }
 
   async function add(choice:Suggestion) {
-    const notes=[...choice.notes];
     let python:Python|undefined;
     if (choice.entry.endsWith('.py')) {
       const selected=choice.python?{python:choice.python,venv:choice.venv}:await askPython(choice.entry);
-      const venv=selected.venv??await read(`Virtual environment folder (Enter to use ${systemPython} on PATH): `,value=>{
-        if (!value || none.test(value)) return undefined;
-        const folder=portable(relative(directory,resolve(directory,value)));
-        if (!existing(directory,[venvPython(folder)]).length) throw new SetupError('No Python interpreter found in that folder. No file written.');
-        return folder;
-      });
+      const venv=selected.venv??await read(`Virtual environment folder (Enter to use ${systemPython} on PATH): `,value=>
+        !value || none.test(value)?undefined:pythonFolder(directory,value));
       python={...selected.python,...(venv?{venv}:{})};
-      notes.push(`Confirm that ${choice.entry} has a ready ${python.interface.toUpperCase()} application named ${python.app}. The file was not opened.`,
-        `Install the application's dependencies${python.interface==='asgi'?', including Uvicorn,':''} first. WrongTree doesn't install them.`);
-    } else if (isTypeScript(choice.entry)) notes.push('TypeScript detected. Confirm Node can run it with erasable types.');
+    }
     let free=3100;
     while (services.some(s=>s.port===free)) free++;
     const purpose=!services.length?'your test calls':services.length===1?`${label(services[0]!.entry)} calls`:`for ${label(choice.entry)}`;
@@ -208,7 +291,8 @@ export async function guidedServices(location:Location,ask:(prompt:string)=>Prom
       if (services.some(s=>s.port===Number(chosen))) throw new SetupError('Choose a different port for each service. No file written.');
       return Number(chosen);
     });
-    services.push({entry:choice.entry,port,...(python?{python}:{}),notes});
+    const service={entry:choice.entry,port,...(python?{python}:{})};
+    services.push({...service,notes:[...choice.notes,...entryNotes(service)]});
   }
 
   const list=(choices:Suggestion[])=>choices.forEach((c,i)=>console.log(`  ${i+1}. ${c.entry}`));
@@ -226,11 +310,7 @@ export async function guidedServices(location:Location,ask:(prompt:string)=>Prom
       script.join(' ')==='node --test' && tests.length===1?[...script,tests[0]!]:script;
     console.log('\nWhich command runs your test?');
     if (language==='node' && script[0]!=='node') console.log('  This one comes from package.json. Check that it does not start its own copy of the service.');
-    let command=await read(`Test command [${shown(suggested)}]: `,value=>{
-      const words=value?splitCommand(value):suggested;
-      thisWorktree(directory,words.slice(1));
-      return words;
-    });
+    let command=await read(`Test command [${shown(suggested)}]: `,value=>checkCommand(directory,value?splitCommand(value):suggested));
 
     const named=watchedFiles(directory,existing(directory,command.slice(1)));
     console.log('\nWatch other files for edits during the run? Service files are included. Add tests, data and settings.');
@@ -281,25 +361,11 @@ export async function guidedServices(location:Location,ask:(prompt:string)=>Prom
   }
   const {command,inputs}=answers;
   const names=serviceNames(services.map(s=>s.entry));
-  const config={
-    services:Object.fromEntries(services.map(({entry,port,python},i)=>[names[i]!,{entry,port,...(python?{python}:{})}])),
-    checks:{default:{services:names,command,inputs}},
-  };
+  const {config,confirm,problems,verify}=assemble(directory,root,services,names,command,inputs);
   const width=Math.max(...names.map(name=>name.length));
-  const node=services.filter(s=>!s.python).map(s=>s.entry);
-  const problems=commandAdvice(directory,command);
   const summary=['','Review your check','',`  ${shown(command)}`,
     ...services.map((s,i)=>`    → ${names[i]!.padEnd(width)}  http://127.0.0.1:${s.port}  ${s.entry}`),'',
     `WrongTree starts ${services.length===1?'this service':`these ${services.length} services`} from this worktree. It doesn't change URLs in your code, so confirm:`,
-    `- Your test calls ${names[0]} on port ${services[0]!.port}.`,
-    ...services.slice(1).map((s,i)=>i===0?`- ${names[0]} calls ${names[1]} on port ${s.port}.`:`- The server that calls ${names[i+1]} uses port ${s.port}.`),
-    ...(node.length?[`- ${node.join(', ')}: ${node.length===1?'the server listens':'each server listens'} on the port in the PORT environment variable.`]:[]),
-    `- Local calls use Node's built-in fetch${node.length<services.length?', or wrongtree.get in Python tests':''}. Other clients aren't seen.`,
-    ...[...new Set(services.flatMap(s=>s.notes))].map(note=>`- ${note}`),...(problems.length?['','Fix this first:',...problems.map(note=>`- ${note}`)]:[]),''];
-  const files=services.map(s=>sourceFile(directory,root,s.entry).file);
-  return {config,summary,verify() {
-    if (services.some((s,i)=>sourceFile(directory,root,s.entry).file!==files[i])) {
-      throw new SetupError('A service file changed during setup. Review a fresh preview. No file written.');
-    }
-  }};
+    ...confirm.map(note=>`- ${note}`),...(problems.length?['','Fix this first:',...problems.map(note=>`- ${note}`)]:[]),''];
+  return {config,summary,verify};
 }

@@ -41,7 +41,7 @@ function run(d:Fields, f:Fields, after:Fields) {
   if ((d.test!=='PASS' && d.test!=='FAIL') || !count(f.requests) || typeof f.override!=='boolean' ||
       !count(f.unobservedLoopback) || !count(f.blockedRedirects)) return false;
   const groups=services(f,['source','inputs','requests','override','unobservedLoopback','blockedRedirects',
-    'requiredRequests','missingRequiredRequests'],['runtime','missingRequests','modules','count','changed','python','environment','interface']);
+    'requiredRequests','missingRequiredRequests','testCode'],['runtime','missingRequests','modules','count','changed','python','environment','interface']);
   if (!groups) return false;
   let unknown=Boolean(f.unobservedLoopback || f.blockedRedirects);
   if (Object.hasOwn(f,'requiredRequests') || Object.hasOwn(f,'missingRequiredRequests')) {
@@ -50,7 +50,7 @@ function run(d:Fields, f:Fields, after:Fields) {
         f.requiredRequests-f.missingRequiredRequests>f.requests) return false;
     unknown ||= f.missingRequiredRequests>0;
   }
-  let different=false;
+  let different=f.testCode==='DIFFERENT';
   for (const s of groups) {
     if (!comparison(s.runtime) || !comparison(s.modules) || !count(s.missingRequests) ||
         !count(s.count) || typeof s.changed!=='boolean') return false;

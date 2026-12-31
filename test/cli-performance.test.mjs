@@ -23,7 +23,7 @@ test('help, version and invalid argument handling work without loading applicati
   assert.equal(invoke(0,'-v').trim(),'wrongtree expected');
   assert.deepEqual(JSON.parse(invoke(0,'--version','--json')),{schemaVersion:1,version:'expected'});
   assert.equal(JSON.parse(invoke(2,'demo','invalid','--json')).error,'Invalid arguments');
-  copy(['config','marker','response-evidence','typescript','discovery','artifact','other-worktree']);
+  copy(['config','marker','response-evidence','typescript','discovery','artifact','other-worktree','package-scripts']);
   writeFileSync(join(cwd,'wrongtree.json'),JSON.stringify({services:{},checks:{checkout:{}}}));
   assert.deepEqual(JSON.parse(invoke(0,'list','--json')).checks,['checkout']);
   // Leave package.json parseable by Node while simulating a missing manifest.

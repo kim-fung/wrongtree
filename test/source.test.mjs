@@ -1,10 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { EventEmitter } from 'node:events';
 import fs, { mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
 import { trackSources } from '../dist/source.js';
 
 function fixture(t) {
@@ -48,6 +50,21 @@ test('reading an input with an old access time stays stable', async t => {
   const tracker = trackSources([file]);
   readFileSync(file);
   assert.equal((await tracker.finish()).status, 'STABLE');
+});
+
+test('new files opened for the first time by a run stay stable, and a later edit is still caught', async t=>{
+  // Windows security tools can tag a file on first open. Without one this still guards the ordering.
+  const dir=mkdtempSync(join(tmpdir(),'wt-first-open-'));t.after(()=>rmSync(dir,{recursive:true,force:true,maxRetries:4}));
+  const files=['a.mjs','b.py','c.json','d.txt'].map(name=>join(dir,name));
+  for (const file of files) writeFileSync(file,'{}');
+  const clean=trackSources(files);
+  execFileSync(process.execPath,['-e','for (const f of ["a.mjs","b.py","c.json","d.txt"]) require("node:fs").readFileSync(f)'],{cwd:dir});
+  await delay(300);
+  assert.equal((await clean.finish()).status,'STABLE',clean.diagnostics().join());
+  const edited=trackSources(files);
+  writeFileSync(files[2],'[]');writeFileSync(files[2],'{}');
+  await delay(100);
+  assert.equal((await edited.finish()).status,'CHANGED');
 });
 
 test('sibling watches preserve detection of temporary changes and isolate unrelated files', async t=>{

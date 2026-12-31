@@ -1,9 +1,10 @@
 // Compares the source files recorded by integrations/python/wt_imports.py with the disk.
 // Callers receive a status and counts, never paths.
 import { createHash } from 'node:crypto';
-import { readFileSync, realpathSync, statSync } from 'node:fs';
+import { readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { isAbsolute, join, resolve } from 'node:path';
 import { classifyModule, type ModuleEvidence } from './modules.js';
+import { installed } from './other-worktree.js';
 
 // The recorder stops at 4 MiB; concurrent processes may pass that slightly.
 const LOG_LIMIT = 8 * 1024 * 1024;
@@ -65,4 +66,16 @@ export function readPythonModules(dir: string, service: string, root: string, en
     }
   } catch { unknown = true; }
   return { status: different ? 'DIFFERENT' : unknown || !loadedEntry ? 'UNKNOWN' : 'MATCH', count: current.size, changed };
+}
+
+/** Checks the folders that wrongtree.py saw test modules executed from. */
+export function foreignPythonTests(dir: string, roots: string[]): boolean {
+  if (!roots.length) return false;
+  return readdirSync(dir).filter(name => /^python-tests-[0-9a-f-]{36}$/.test(name)).some(name => {
+    try {
+      const folders: unknown[] = readFileSync(join(dir, name), 'utf8').split('\n').filter(Boolean).map(line => JSON.parse(line));
+      return folders.some(folder => typeof folder === 'string' && isAbsolute(folder) &&
+        !installed.test(folder) && roots.every(root => classifyModule(root, join(canonical(folder), 'module.py')) === 'different'));
+    } catch { return false; }
+  });
 }

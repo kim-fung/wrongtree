@@ -8,11 +8,11 @@ import { guidedTemplate, template } from './onboarding-templates.js';
 import { pythonStarter, selectPython, PythonSelectionError } from './python-onboarding.js';
 import type { Starter } from './guidance.js';
 import { command, describeGoal, goalPlan, goals, parseGoal } from './goals.js';
-import { guidedServices } from './guided-services.js';
+import { explicitServices, guidedServices } from './guided-services.js';
 
 type Project=Inventory['report']['projects'][number];
 type Draft={config:object;notes:string[];missing:string[]};
-type Options={requested?:string;goal?:string;path?:string;settings:string[];interactive:boolean;dryRun:boolean;json:boolean};
+type Options={requested?:string;goal?:string;path?:string;settings:string[];services:string[];watch:string[];testCommand:string[]|undefined;interactive:boolean;dryRun:boolean;json:boolean};
 
 function starter(value:string):Starter {
   if (value==='node'||value==='python'||value==='existing'||value==='browser') return value;
@@ -97,6 +97,23 @@ function managed(location:ReturnType<typeof locate>,kind:'node'|'python',values:
   if (/\.[cm]?ts$/.test(api.entry)) notes.push('TypeScript detected. Confirm Node can run this entry with erasable types.');
   notes.push(`Confirm ${api.entry} listens on PORT and the test uses http://127.0.0.1:${port} with Node fetch.`);
   return {config:preview.config,notes,missing};
+}
+
+function fromFlags({path,services,watch,testCommand,dryRun,json}:Options) {
+  const location=locate(path);
+  const {directory}=location;
+  const file=path===undefined || path==='.'?'wrongtree.json':`${path}/wrongtree.json`;
+  const wouldCreate=!occupied(directory,'wrongtree.json');
+  const {config,confirm:notes,problems}=explicitServices(location,services,watch,testCommand);
+  if (!wouldCreate) notes.push('wrongtree.json already exists. No file will be overwritten.');
+  if (!dryRun) createConfig(directory,config);
+  const message=dryRun?`${file} preview (nothing was written)`:`Created ${file}. No services or tests were started. Next, run doctor in that folder, starting WrongTree the same way as now.`;
+  console.log(json?JSON.stringify({schemaVersion:1,...(dryRun?{dryRun,wouldCreate}:{message,next:['doctor','default','--json']}),verified:false,file,config,
+    notes:['This route is what you supplied, not something WrongTree checked. Confirm each line against the code.',...notes],problems}):
+    [message,'',JSON.stringify(config,null,2),'','Confirm:',...notes.map(note=>`- ${note}`),
+      ...(problems.length?['','Fix this first:',...problems.map(note=>`- ${note}`)]:[]),
+      ...(dryRun?['',wouldCreate?'Create it: repeat the command without --dry-run.':'Compare with the existing configuration.']:[])].join('\n'));
+  return 0;
 }
 
 function guidance(kind:Starter) {
@@ -212,6 +229,7 @@ Look for Tests: PASS, Runtime: MATCH, Source: STABLE and exit 0.`:`Created ${des
 
 export async function onboarding(options:Options,controller:AbortController) {
   const {requested,path,settings,interactive,dryRun,json}=options;
+  if (options.services.length) return fromFlags(options);
   const goal=options.goal===undefined?undefined:parseGoal(options.goal);
   if (goal && (requested!==undefined || settings.length)) throw new SetupError('Use --goal separately from --template and --set.');
   const kind=requested===undefined?undefined:starter(requested);

@@ -132,6 +132,11 @@ function correlation(request: IncomingMessage) {
   return prefix === check && id && uuid.test(id) && extra === undefined ? id : undefined;
 }
 
+if (service === undefined && process.env.WRONGTREE_TEST_ROOTS) {
+  const { installTestObserver } = await import('./modules.js');
+  installTestObserver(JSON.parse(process.env.WRONGTREE_TEST_ROOTS), () => record(`foreign-test-${randomUUID()}`));
+}
+
 if (service !== undefined) {
   if (service && process.env.WRONGTREE_ROOT) {
     const { installModuleObserver } = await import('./modules.js');

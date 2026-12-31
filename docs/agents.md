@@ -16,6 +16,18 @@ node dist/cli.js demo misrouted --json
 
 Run `node dist/cli.js demo missing --json` separately. The price still passes, but the API lacks evidence (`UNKNOWN`, exit 22). The full `demo --json` exits 0 when all three controls behave as expected, including both of these cases.
 
+## Let an agent set up a check
+
+An agent can preview a check for several services in one command, without the step-by-step questions:
+
+```sh
+node CLI init --service web=web.mjs:3101 --service api=api.mjs:3100 --dry-run --json '--' node --test checkout.test.mjs
+```
+
+Keep the quotes around `'--'`: PowerShell can drop a bare one. The route in `notes` repeats what the agent supplied, so it still has to check each line against the code.
+
+It writes nothing until you approve the preview and it repeats the command without `--dry-run`. Creating a check never runs it. [All the options](onboarding.md#set-up-several-services-without-prompts)
+
 ## Verify a named check
 
 Review [the example config](../examples/checkout/wrongtree.json), its service entries and the test first. `run` executes project code with your permissions. Leave loopback ports 18471 and 18472 free. From the repository root:
