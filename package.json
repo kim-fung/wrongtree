@@ -1,6 +1,6 @@
 {
   "name": "wrongtree",
-  "version": "0.1.0-dev.0",
+  "version": "0.1.1-dev.0",
   "private": true,
   "description": "Find passing tests that exercised the wrong Git worktree.",
   "license": "MIT",

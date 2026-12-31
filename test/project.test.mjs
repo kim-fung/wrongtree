@@ -218,7 +218,7 @@ test('one named check exercises unmodified web and API; shared checkout requires
   assert.match(run(0,'run','checkout'),/Runtime: MATCH/);
 });
 
-test('doctor names a busy loopback port and releases its own probes',async t=>{
+test('doctor and run name a busy loopback port and release their own probes',async t=>{
   const {config,save,run}=await fixture(t);
   save();
   const port=config.services.web.port;
@@ -227,11 +227,20 @@ test('doctor names a busy loopback port and releases its own probes',async t=>{
   try {
     const issue=run(2,'doctor','checkout','--json');
     assert.match(issue.error,new RegExp(`web: port ${port} is (already in use|unavailable)`));
+    const blocked=run(2,'run','checkout','--json');
+    assert.match(blocked.error,new RegExp(`web: port ${port} is (already in use|unavailable)`));
     assert.ok(busy.listening);
   } finally {
     await new Promise(resolve=>busy.close(resolve));
   }
   assert.match(run(0,'doctor','checkout'),/Next: wrongtree run checkout/);
+});
+
+test('a service that exits during startup is named without running the test',async t=>{
+  const {cwd,config,save,run}=await fixture(t);
+  writeFileSync(join(cwd,'broken.mjs'),'process.exit(1);');
+  config.services.api.entry='broken.mjs';save();
+  assert.match(run(2,'run','checkout','--json').error,/api stopped\. Check its entry and port/);
 });
 
 test('a server crash after launch preserves the failed test verdict',async t=>{

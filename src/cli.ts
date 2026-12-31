@@ -108,6 +108,27 @@ function packageVersion(): string {
   return version;
 }
 
+// Suggest a known command only. The unknown word itself is never repeated.
+function closest(word: string): string | undefined {
+  const distance = (a: string, b: string) => {
+    const rows = [Array.from({length:b.length+1},(_,i)=>i)];
+    for (let i=1;i<=a.length;i++) {
+      rows[i]=[i];
+      for (let j=1;j<=b.length;j++) {
+        const cost=a[i-1]===b[j-1]?0:1;
+        let best=Math.min(rows[i-1]![j]!+1,rows[i]![j-1]!+1,rows[i-1]![j-1]!+cost);
+        if (i>1 && j>1 && a[i-1]===b[j-2] && a[i-2]===b[j-1]) best=Math.min(best,rows[i-2]![j-2]!+1);
+        rows[i]![j]=best;
+      }
+    }
+    return rows[a.length]![b.length]!;
+  };
+  if (word.length>20) return undefined;
+  const [match]=Object.keys(guides).map(name=>({name,off:distance(word,name)}))
+    .filter(({name,off})=>off<=(name.length>4?2:1)).sort((a,b)=>a.off-b.off);
+  return match?.name;
+}
+
 async function main(args: string[]) {
   const split = args.indexOf('--');
   const raw = split < 0 ? args : args.slice(0, split);
@@ -218,10 +239,12 @@ Example: wrongtree ${example}`);
     (['init','list','discover','--version','-v'].includes(command) && selected !== undefined) ||
     (command === 'demo' && selected !== undefined && !scenarios.includes(selected as Scenario))) {
     // Never echo arbitrary command, path or argument values into diagnostics.
+    const near = command && !Object.hasOwn(guides,command) ? closest(command) : undefined;
     const hint = agent && command && ['run','check','browser'].includes(command) && !selected
       ? `--agent requires a check name. Use wrongtree list, then wrongtree ${command} NAME --agent.`
       : agent && override ? '--agent cannot be combined with a command override.'
       : command && Object.hasOwn(guides,command) ? `Invalid arguments for ${command}. See wrongtree ${command} --help.`
+      : near ? `Unknown command. Did you mean wrongtree ${near}? Run wrongtree --help for available commands.`
       : 'Unknown or missing command. Run wrongtree --help for available commands.';
     console.error(json ? JSON.stringify({schemaVersion: 1, error: 'Invalid arguments', hint}) : hint);
     return 2;

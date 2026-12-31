@@ -189,7 +189,7 @@ test('a conflicting port gives a setup error and leaves the original listener ru
   try {
     const r=await run('single');
     assert.equal(r.exit,2,r.err);
-    assert.match(JSON.parse(r.err).error,/api stopped/);
+    assert.match(JSON.parse(r.err).error,/api: port \d+ is (already in use|unavailable)/);
     assert.ok(busy.listening);
   } finally {await close(busy);}
   await clean();

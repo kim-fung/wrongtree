@@ -101,7 +101,7 @@ function managed(location:ReturnType<typeof locate>,kind:'node'|'python',values:
 function guidance(kind:Starter) {
   if (kind==='existing') return 'Use an existing local service with a read-only marker. This check runs no test.';
   if (kind==='browser') return 'Requires Playwright, two running services, labeled responses and API request history. Review click side effects.';
-  return 'Review the service and test command. A managed run executes project code.';
+  return 'Review the service and test command. A managed run executes project code. If your test goes through more than one service, add each one to services and to the check.';
 }
 
 async function guided(controller:AbortController,requested?:Starter,path?:string,goal?:ReturnType<typeof parseGoal>,dryRun=false) {

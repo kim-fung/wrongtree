@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.1.1 — Easier first check
+
+- Follow a complete two-service example and set up a terminal shortcut in [Check your project](README.md#check-your-project).
+- `run` now stops before starting anything when a configured port is busy, and names the service and port.
+- Mistyped commands suggest the closest match, such as `run` for `rnu`.
+- The README explains what happens when a test reaches a server WrongTree is not watching.
+- New sprout design with light and dark illustrations, and an [interactive walkthrough](https://kim-fung.github.io/wrongtree/).
+
 ## v0.1.0 — Developer preview
 
 - Try the [local demo](README.md#try-the-local-demo) to see a passing price test with a matching API, an API from a different worktree, or missing evidence.

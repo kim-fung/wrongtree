@@ -10,11 +10,11 @@
 
 **WrongTree shows which Git worktree handled your test.** It follows supported local HTTP requests through Node.js and Python services, and checks whether your declared files changed during the run.
 
-[Interactive walkthrough](https://kim-fung.github.io/wrongtree/) · [Try it](#try-the-local-demo) · [Use it on your project](#check-your-project) · [Coding agents](#for-coding-agents) · [Download v0.1.0 preview](https://github.com/kim-fung/wrongtree/releases/tag/v0.1.0) · [Reference](docs/reference.md)
+[Interactive walkthrough](https://kim-fung.github.io/wrongtree/) · [Try it](#try-the-local-demo) · [Use it on your project](#check-your-project) · [Coding agents](#for-coding-agents) · [Downloads](https://github.com/kim-fung/wrongtree/releases) · [Reference](docs/reference.md)
 
 ## Try the local demo
 
-You’re working in `feature`, but yesterday’s API is still running from `main`. Both return the same price, so your test passes either way.
+You’re testing `feature`, but the API that answers comes from `main`. Both return the same price, so your test passes either way.
 
 <p>
   <picture>
@@ -37,10 +37,10 @@ The demo starts temporary services in two worktrees, runs three checks and clean
 <details>
 <summary>Install the preview without building from source</summary>
 
-Download `wrongtree-0.1.0.tgz` from the [GitHub prerelease](https://github.com/kim-fung/wrongtree/releases/tag/v0.1.0) and compare its SHA-256 with `SHA256SUMS`. Then, in an empty folder:
+Download `wrongtree-0.1.1.tgz` from the [v0.1.1 release](https://github.com/kim-fung/wrongtree/releases) and compare its SHA-256 with `SHA256SUMS`. Then, in an empty folder:
 
 ```sh
-npm install --offline --ignore-scripts --no-audit --no-fund --no-save /path/to/wrongtree-0.1.0.tgz
+npm install --offline --ignore-scripts --no-audit --no-fund --no-save /path/to/wrongtree-0.1.1.tgz
 node ./node_modules/wrongtree/dist/cli.js demo
 ```
 
@@ -57,6 +57,8 @@ node ./node_modules/wrongtree/dist/cli.js demo
 
 These are the exits for each check. The full demo exits `0` when all three behave as expected. To see the mismatch alone, run `node dist/cli.js demo misrouted`.
 
+**What about an old server I left running?** WrongTree can name the wrong worktree for services it starts. It won’t guess about a server it isn’t watching: you get `UNKNOWN`, or a busy-port message if that server holds a port you configured. To inspect a server you started yourself, add an [identity marker](docs/reference.md#inspect-an-already-running-application).
+
 ## Check your project
 
 <p>
@@ -66,18 +68,48 @@ These are the exits for each check. The full demo exits `0` when all three behav
   </picture>
 </p>
 
-In your application’s worktree:
+WrongTree isn’t added to your PATH, so first give this terminal a shortcut to the CLI you built or installed:
+
+```sh
+# macOS and Linux
+alias wrongtree='node /path/to/wrongtree/dist/cli.js'
+```
+
+```powershell
+# Windows PowerShell
+function wrongtree { node C:\path\to\wrongtree\dist\cli.js @args }
+```
+
+Then, in your application’s worktree:
 
 ```sh
 wrongtree discover
 wrongtree init --interactive
-wrongtree doctor --all
-wrongtree run checkout
+wrongtree doctor
+wrongtree run
 ```
 
-The first three don’t start your application. **`run` executes project code with your permissions**, so review the services, inputs and test command first. Replace `checkout` with a name from `wrongtree list`.
+`init` sets up **one** service. If your test goes through more, such as a web app that calls an API, list them all in `wrongtree.json`:
 
-If `wrongtree` isn’t on your PATH, use `node /absolute/path/to/wrongtree/dist/cli.js`. [Full setup guide](docs/onboarding.md)
+```json
+{
+  "services": {
+    "api": { "entry": "api.mjs", "port": 3100 },
+    "web": { "entry": "web.mjs", "port": 3101 }
+  },
+  "checks": {
+    "default": {
+      "services": ["api", "web"],
+      "inputs": ["checkout.test.mjs"],
+      "command": ["node", "--test", "checkout.test.mjs"]
+    }
+  }
+}
+```
+
+WrongTree starts each `entry` and gives it that port as `PORT`. Point your web app at the API’s port and your test at the web app’s, using Node’s built-in `fetch`. Don’t start the services yourself.
+
+Look for `PASS`, `MATCH`, `STABLE` and exit `0`. **`run` executes project code with your permissions**, so review the config first. [Full setup guide](docs/onboarding.md) · [All settings](docs/reference.md#configure-your-own-check)
 
 <details>
 <summary>My test passed, but the exit was 21</summary>
@@ -99,7 +131,7 @@ WrongTree saw file activity while the test ran, so it won’t call the run verif
 </p>
 
 ```sh
-wrongtree run checkout --agent
+wrongtree run default --agent
 ```
 
 A verified run reports `OBSERVED_RUN`. `NONE` means the agent must not claim success. There’s no account, telemetry or model call.

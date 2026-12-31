@@ -11,7 +11,7 @@ import { checkDistributionFiles, checkManifest } from '../scripts/private-candid
 const root = fileURLToPath(new URL('..', import.meta.url));
 const source = JSON.parse(readFileSync(join(root, 'package.json')));
 
-test('only the audit manifest becomes 0.1.0; source and lock stay private development inputs', () => {
+test('only the audit manifest becomes 0.1.1; source and lock stay private development inputs', () => {
   const original = readFileSync(join(root, 'package.json'));
   const lock = JSON.parse(readFileSync(join(root, 'package-lock.json')));
   const manifest = previewManifest(source);
@@ -22,7 +22,7 @@ test('only the audit manifest becomes 0.1.0; source and lock stay private develo
   assert.throws(() => checkManifest(manifest), /private/);
   const expected = JSON.parse(original);
   for (const name of ['private', 'scripts', 'devDependencies']) delete expected[name];
-  assert.deepEqual(manifest, { ...expected, version: '0.1.0',
+  assert.deepEqual(manifest, { ...expected, version: '0.1.1',
     repository: { type: 'git', url: 'git+https://github.com/kim-fung/wrongtree.git' },
     bugs: { url: 'https://github.com/kim-fung/wrongtree/issues' } });
 });
@@ -30,7 +30,7 @@ test('only the audit manifest becomes 0.1.0; source and lock stay private develo
 test('preview refuses unverified, unsafe or newly introduced source metadata', () => {
   assert.throws(()=>previewManifest({...source,files:[...source.files,'docs/preview-release.md']}),/Unreviewed/);
   assert.throws(()=>checkDistributionFiles(['integrations/notes.md']),/Unreviewed/);
-  for (const change of [{ private: false }, { version: '0.2.0-dev.0' }, { version: '0.1.0' },
+  for (const change of [{ private: false }, { version: '0.2.0-dev.0' }, { version: '0.1.0-dev.0' }, { version: '0.1.1' },
     { publishConfig: {} }, { scripts: { prepack: 'unexpected' } }, { dependencies: { extra: '*' } }, { workspaces: [] }]) {
     assert.throws(() => previewManifest({ ...source, ...change }));
   }

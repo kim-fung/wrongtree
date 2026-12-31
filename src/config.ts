@@ -86,7 +86,7 @@ export function findConfig() {
 
 function readConfig() {
   const directory = findConfig();
-  if (!directory) throw new SetupError('No wrongtree.json found. Run wrongtree init in the project first.');
+  if (!directory) throw new SetupError('No wrongtree.json found. Preview one with wrongtree init --dry-run in your project.');
   const path = join(directory, filename);
   let data: unknown, bytes: Buffer;
   try {
@@ -368,7 +368,7 @@ export async function checkPorts(project: Project) {
       const probe = createServer(socket => socket.destroy());
       probe.once('error', (error: NodeJS.ErrnoException) => {
         const reason = error.code === 'EADDRINUSE' ? 'already in use' : 'unavailable';
-        reject(new SetupError(`${service}: port ${port} is ${reason} on 127.0.0.1. Choose a free port and update the test URL.`));
+        reject(new SetupError(`${service}: port ${port} is ${reason} on 127.0.0.1. Stop what is using it, or choose a free port and update any URLs that call it.`));
       });
       probe.listen({host:'127.0.0.1', port, exclusive:true}, () => probe.close(() => done()));
     });

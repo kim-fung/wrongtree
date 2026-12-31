@@ -64,7 +64,10 @@ test('help prioritizes first use and usage errors give a safe next action',t=>{
   const invoke=emptyProject(t);
   const commands=[...invoke(0,'--help').matchAll(/^  wrongtree (\S+)/gm)].map(m=>m[1]);
   assert.deepEqual(commands.slice(0,4),['demo','init','doctor','run']);
-  assert.match(invoke(2,'rnu'),/Unknown or missing command.*wrongtree --help/);
+  assert.match(invoke(2,'rnu'),/Unknown command\. Did you mean wrongtree run\?.*wrongtree --help/);
+  assert.match(invoke(2,'doctro'),/Did you mean wrongtree doctor\?/);
+  assert.match(JSON.parse(invoke(2,'histroy','--json')).hint,/Did you mean wrongtree history\?/);
+  assert.match(invoke(2,'deploy'),/^Unknown or missing command.*wrongtree --help/);
   assert.doesNotMatch(invoke(2,'private-user-input'),/private-user-input/);
   const failure=JSON.parse(invoke(2,'run','--agent'));
   assert.equal(failure.error,'Invalid arguments');

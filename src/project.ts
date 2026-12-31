@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import { SetupError, type Project } from './config.js';
+import { checkPorts, SetupError, type Project } from './config.js';
 import { assess, requestExpectations } from './verdict.js';
 import { readModuleEvidence } from './modules.js';
 import { trackSources } from './source.js';
@@ -78,6 +78,9 @@ export async function runProject(project: Project, signal: AbortSignal, quiet: b
     if (env.NODE_OPTIONS?.includes('--use-env-proxy')) {
       throw new SetupError('Disable --use-env-proxy for observed loopback traffic.');
     }
+    // A stale server on a declared port would otherwise surface as a crash in the app.
+    await checkPorts(project);
+    signal.throwIfAborted();
     env.WRONGTREE_ID = randomUUID();
     env.WRONGTREE_DIR = dir;
     env.WRONGTREE_PORTS = project.selected.map(s => s.port).join(',');

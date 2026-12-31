@@ -22,7 +22,7 @@ npm run demo
 **From a trusted local tarball:** in an empty folder, replace the path below with the archive you received. Skip the install if WrongTree is already installed locally. The compiled CLI is included.
 
 ```sh
-npm install --offline --ignore-scripts --no-audit --no-fund --no-save /path/to/wrongtree-0.1.0.tgz
+npm install --offline --ignore-scripts --no-audit --no-fund --no-save /path/to/wrongtree-0.1.1.tgz
 node ./node_modules/wrongtree/dist/cli.js demo --json
 ```
 
@@ -191,7 +191,7 @@ wrongtree init --interactive
 
 The default preview targets the current directory. To select a workspace project, pass its exact `projects[].path` from `discover`, such as `apps/api`. A preview shows a proposed starter, never the contents of an existing configuration. `wouldCreate: false` means the file already exists, a required choice is missing or the inferred Python template needs explicit selection. The legacy plain Node starter can still include a `server.mjs` placeholder. Review the notes before writing.
 
-`init --interactive` lets you choose an unconfigured project, template and settings. It shows the proposed JSON before confirmation. Enter at the final question cancels. Scripts can use `--template` with repeated `--set key=value` options. Managed starters cover one service; the browser starter describes an existing web server and API. Review and combine entries manually for other multi-service checks.
+`init --interactive` lets you choose an unconfigured project, template and settings. It shows the proposed JSON before confirmation. Enter at the final question cancels. Scripts can use `--template` with repeated `--set key=value` options. Managed starters cover one service; the browser starter describes an existing web server and API. For a web app that calls an API, start from the [two-service example](../README.md#check-your-project).
 
 Once the preview is complete and approved, repeat the same command without `--dry-run`. It refuses to overwrite a file. Review the command, services and inputs before `wrongtree doctor` and `wrongtree run`: **a check executes local code with your permissions**. Other commands look for the nearest `wrongtree.json` up to the Git root.
 

@@ -74,7 +74,7 @@ wrongtree doctor
 wrongtree run
 ```
 
-Check for `PASS`, `MATCH`, `STABLE`, one tracked request and exit 0. No WrongTree import is needed in the application. If you change the port with `--set apiPort=4512`, change the test URL as well. To prevent an unrelated health check from satisfying the test's traffic requirements, add a [required endpoint](evidence.md).
+Check for `PASS`, `MATCH`, `STABLE`, one tracked request and exit 0. No WrongTree import is needed in the application. If you change the port with `--set apiPort=4512`, change the test URL as well. If the test goes through a second service, use the [two-service example](../README.md#check-your-project). To prevent an unrelated health check from satisfying the test's traffic requirements, add a [required endpoint](evidence.md).
 
 ## 3. Choose settings explicitly
 
@@ -137,7 +137,7 @@ wrongtree doctor default
 
 `--all` requires an existing configuration. It reports each check's inferred mode, validation status, guidance and next command for up to 64 checks. Invalid entries do not hide valid ones. A structurally invalid configuration can prevent the whole review. Exit 2 means review is required. Static review does not reserve ports, send requests, load Playwright, run application code or test the installed dependencies. It can read configured files, build records and Git metadata.
 
-For a managed check, ordinary `doctor NAME` also checks the Git root and briefly binds each port. If a port is occupied, review which service owns it; use a separate existing-service check when appropriate. For a browser check or a marker check without a test command, `doctor NAME` performs static validation. If a check defines a command as well as an identity endpoint, the default diagnostic is managed. Use `list` to find the names. For `UNKNOWN`, review the request coverage or missing marker before trusting the result. For `CHANGED`, inspect source and build changes. No repair is applied automatically.
+For a managed check, ordinary `doctor NAME` also checks the Git root and briefly binds each port. If a port is occupied, `doctor NAME` and `run` both stop and name the service and port. Review what owns it; use a separate existing-service check when appropriate. For a browser check or a marker check without a test command, `doctor NAME` performs static validation. If a check defines a command as well as an identity endpoint, the default diagnostic is managed. Use `list` to find the names. For `UNKNOWN`, review the request coverage or missing marker before trusting the result. For `CHANGED`, inspect source and build changes. No repair is applied automatically.
 
 ### A new checkout reports CHANGED
 
