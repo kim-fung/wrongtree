@@ -90,7 +90,7 @@ test('test code loaded from another worktree cannot be verified, even through im
   const fetchPrice=`if(await(await fetch('${url}')).text()!==price) throw Error()`;
   put('tests/local.mjs',`import {price} from '../helper.mjs';${fetchPrice}`);
   put('tests/required.cjs',`const {price}=require('../../other/helper.cjs');(async()=>{${fetchPrice}})()`);
-  put('tests/child.mjs',`import {spawnSync} from 'node:child_process';${fetchPrice.replace('price)',"'80')")};process.exitCode=spawnSync(process.execPath,[new URL('../../other/tests/price.mjs',import.meta.url).pathname.replace(/^\\/(?=\\w:)/,'')],{stdio:'inherit'}).status`);
+  put('tests/child.mjs',`import {spawnSync} from 'node:child_process';import {fileURLToPath} from 'node:url';${fetchPrice.replace('price)',"'80')")};process.exitCode=spawnSync(process.execPath,[fileURLToPath(new URL('../../other/tests/price.mjs',import.meta.url))],{stdio:'inherit'}).status`);
   // Jest and Vitest read a file, then compile it under its own name.
   put('tests/compiled.cjs',`const fs=require('node:fs'),vm=require('node:vm');const filename=require('node:path').resolve(__dirname,'../../other/helper.cjs');
 const module_={};new vm.Script('(function(module){'+fs.readFileSync(filename,'utf8')+'})',{filename}).runInThisContext()(module_);const {price}=module_.exports;(async()=>{${fetchPrice}})()`);
